@@ -1,0 +1,83 @@
+
+# Hashtags
+
+With the flag `MD_FLAG_HASHTAGS`, MD4C enables recognition of hashtags in
+running text using the `#name` syntax (popularized by social networks and
+note-taking applications like Obsidian or Logseq).
+
+A hashtag is a single `#` character immediately followed by the hashtag name.
+What a hashtag means (e.g. a link to a page listing everything with the same
+tag) is the application's responsibility; the HTML renderer wraps the hashtag
+in an `<x-hashtag>` tag and provides the name, without the leading `#`, in its
+`data-name` attribute.
+
+
+## Basic recognition
+
+A hashtag may be the only content of a paragraph:
+
+```````````````````````````````` example
+#hello
+.
+<p><x-hashtag data-name="hello">#hello</x-hashtag></p>
+.
+--fhashtags
+````````````````````````````````
+
+Hashtags may appear inline alongside normal text, where the `#` is preceded
+by whitespace:
+
+```````````````````````````````` example
+Say #hello to the world.
+.
+<p>Say <x-hashtag data-name="hello">#hello</x-hashtag> to the world.</p>
+.
+--fhashtags
+````````````````````````````````
+
+Multiple independent hashtags in the same paragraph:
+
+```````````````````````````````` example
+#one #two and #three
+.
+<p><x-hashtag data-name="one">#one</x-hashtag> <x-hashtag data-name="two">#two</x-hashtag> and <x-hashtag data-name="three">#three</x-hashtag></p>
+.
+--fhashtags
+````````````````````````````````
+
+
+## Hashtag name
+
+The name may consist of ASCII letters, digits and underscores (`_`):
+
+```````````````````````````````` example
+Tagged as #release_0_5 and #Y2K.
+.
+<p>Tagged as <x-hashtag data-name="release_0_5">#release_0_5</x-hashtag> and <x-hashtag data-name="Y2K">#Y2K</x-hashtag>.</p>
+.
+--fhashtags
+````````````````````````````````
+
+The name ends at the first character which cannot be part of it, so the
+punctuation directly following a hashtag does not belong to the name:
+
+```````````````````````````````` example
+We ship #today, not #tomorrow.
+.
+<p>We ship <x-hashtag data-name="today">#today</x-hashtag>, not <x-hashtag data-name="tomorrow">#tomorrow</x-hashtag>.</p>
+.
+--fhashtags
+````````````````````````````````
+
+
+## Opt-in flag
+
+When `MD_FLAG_HASHTAGS` is not enabled, the
+`#` character is treated as literal text:
+
+```````````````````````````````` example
+Say #hello to the world.
+.
+<p>Say #hello to the world.</p>
+.
+````````````````````````````````
