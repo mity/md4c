@@ -2,6 +2,7 @@
 
 import glob
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -26,6 +27,18 @@ class ProgramTests(unittest.TestCase):
                     shutil.copy2(library, self.directory)
         else:
             os.symlink(program, self.program)
+
+    def test_version_matches_header(self):
+        header_path = os.path.join(os.path.dirname(__file__), '..', 'src', 'md4c.h')
+        with open(header_path, encoding='utf-8') as header:
+            parts = dict(re.findall(
+                r'^#define MD_VERSION_(MAJOR|MINOR|RELEASE)[ \t]+([0-9]+)$',
+                header.read(), re.MULTILINE))
+        self.assertEqual(set(parts), {'MAJOR', 'MINOR', 'RELEASE'})
+        version = '.'.join(parts[part] for part in ('MAJOR', 'MINOR', 'RELEASE'))
+        result = Prog(self.program, '--version').to_html('')
+        result[1] = result[1].replace('\r\n', '\n')
+        self.assertEqual(result, [0, version + '\n', b''])
 
     def test_executable_path_with_spaces(self):
         command = self.program[:-4] if os.name == 'nt' else self.program

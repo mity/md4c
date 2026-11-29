@@ -6,6 +6,10 @@
 
 Changes:
 
+  * [#481](https://github.com/mity/md4c/issues/481):
+    Expose `MD_VERSION_MAJOR`, `MD_VERSION_MINOR` and `MD_VERSION_RELEASE`
+    in `md4c.h`, and derive the CMake project version from them.
+
   * [#441](https://github.com/mity/md4c/pull/441),
     [#442](https://github.com/mity/md4c/pull/442):
     Optimization of the hottest loop brings some speed-up, especially on

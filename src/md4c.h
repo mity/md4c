@@ -26,6 +26,11 @@
 #ifndef MD4C_H
 #define MD4C_H
 
+/* Version of these headers (not necessarily a linked shared library). */
+#define MD_VERSION_MAJOR    0
+#define MD_VERSION_MINOR    6
+#define MD_VERSION_RELEASE  0
+
 #ifdef __cplusplus
     extern "C" {
 #endif
