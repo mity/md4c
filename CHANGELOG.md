@@ -4,6 +4,28 @@
 
 ## Next Version
 
+New Features:
+
+  * [#405](https://github.com/mity/md4c/issues/405):
+    Add hashtag extension, enabled with the flag `MD_FLAG_HASHTAGS`.
+
+    Syntax example:
+    ```
+    Tagged as #release_0_5 and #todo.
+    ```
+
+    A hashtag is a single `#` immediately followed by its name. The name
+    consists of letters (including the non-ASCII ones), digits and underscores.
+    A `#` inside a word (e.g. `foo#bar`) or followed only by digits (e.g.
+    `#42`) is not treated as a hashtag.
+
+    The parser reports the hashtag as a span `MD_SPAN_HASHTAG` whose detail
+    (`MD_SPAN_HASHTAG_DETAIL`) holds the name without the leading `#`.
+
+    The HTML renderer outputs `<x-hashtag data-name="todo">#todo</x-hashtag>`.
+
+    Contributed by [Mikhail Leliakin](https://github.com/Imperat)
+
 Changes:
 
   * [#441](https://github.com/mity/md4c/pull/441),
