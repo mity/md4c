@@ -139,6 +139,11 @@ extensions:
 * With the flag `MD_FLAG_HARD_SOFT_BREAKS`, all soft breaks (newlines) in the
   Markdown input are treated as hard breaks (i.e. as `<br>` in HTML output).
 
+* With the flag `MD_FLAG_HASHTAGS`, hashtags are recognized (a `#` immediately
+  followed by a name made of letters, digits, underscores, hyphens and slashes,
+  e.g. `#todo` or `#project/to-do`).
+  (Note that the HTML renderer outputs them in a custom tag `<x-hashtag>`.)
+
 * With the flag `MD_FLAG_HIGHLIGHT`, highlight spans are enabled
   (text enclosed in double equals marks, e.g. `==important==`). The HTML
   renderer outputs `<mark>`.

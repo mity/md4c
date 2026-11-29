@@ -899,6 +899,7 @@ struct MD_UNICODE_FOLD_INFO_tag {
     #define ISUNICODEWHITESPACE(off)        md_is_unicode_whitespace__(CH(off))
     #define ISUNICODEWHITESPACEBEFORE(off)  md_is_unicode_whitespace__(CH((off)-1))
 
+    #define ISUNICODEPUNCT_(codepoint)      md_is_unicode_punct__(codepoint)
     #define ISUNICODEPUNCT(off)             md_is_unicode_punct__(md_decode_utf16le__(STR(off), ctx->size - (off), NULL))
     #define ISUNICODEPUNCTBEFORE(off)       md_is_unicode_punct__(md_decode_utf16le_before__(ctx, off))
 
@@ -980,6 +981,7 @@ struct MD_UNICODE_FOLD_INFO_tag {
     #define ISUNICODEWHITESPACE(off)        md_is_unicode_whitespace__(md_decode_utf8__(STR(off), ctx->size - (off), NULL))
     #define ISUNICODEWHITESPACEBEFORE(off)  md_is_unicode_whitespace__(md_decode_utf8_before__(ctx, off))
 
+    #define ISUNICODEPUNCT_(codepoint)      md_is_unicode_punct__(codepoint)
     #define ISUNICODEPUNCT(off)             md_is_unicode_punct__(md_decode_utf8__(STR(off), ctx->size - (off), NULL))
     #define ISUNICODEPUNCTBEFORE(off)       md_is_unicode_punct__(md_decode_utf8_before__(ctx, off))
 
@@ -993,6 +995,7 @@ struct MD_UNICODE_FOLD_INFO_tag {
     #define ISUNICODEWHITESPACE(off)        ISWHITESPACE(off)
     #define ISUNICODEWHITESPACEBEFORE(off)  ISWHITESPACE((off)-1)
 
+    #define ISUNICODEPUNCT_(codepoint)      ISPUNCT_(codepoint)
     #define ISUNICODEPUNCT(off)             ISPUNCT(off)
     #define ISUNICODEPUNCTBEFORE(off)       ISPUNCT((off)-1)
 
@@ -2772,6 +2775,7 @@ md_free_ref_defs(MD_CTX* ctx)
  *  '@': Maybe permissive e-mail auto-link (needs MD_FLAG_PERMISSIVEEMAILAUTOLINKS).
  *  ':': Maybe permissive URL auto-link (needs MD_FLAG_PERMISSIVEURLAUTOLINKS).
  *  '.': Maybe permissive WWW auto-link (needs MD_FLAG_PERMISSIVEWWWAUTOLINKS).
+ *  '#': Maybe hashtag (needs MD_FLAG_HASHTAGS).
  *  'D': Dummy mark, it reserves a space for splitting a previous mark
  *       (e.g. emphasis) or to make more space for storing some special data
  *       related to the preceding mark (e.g. link).
@@ -3026,6 +3030,9 @@ md_build_mark_char_map(MD_CTX* ctx)
     if(ctx->parser.flags & MD_FLAG_PERMISSIVEWWWAUTOLINKS)
         ctx->mark_char_map['.'] = 1;
 
+    if(ctx->parser.flags & MD_FLAG_HASHTAGS)
+        ctx->mark_char_map['#'] = 1;
+
     if((ctx->parser.flags & MD_FLAG_TABLES) || (ctx->parser.flags & MD_FLAG_WIKILINKS) ||
        (ctx->parser.flags & MD_FLAG_SPOILERS))
         ctx->mark_char_map['|'] = 1;
@@ -3262,6 +3269,21 @@ md_is_autolink(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end, int* p_missing_mai
     }
 
     return false;
+}
+
+/* Check whether the character at the given offset can be part of a hashtag
+ * name. The size of the character (in CHAR units) is stored to *p_size. */
+static int
+md_is_hashtag_char(MD_CTX* ctx, OFF off, SZ* p_size)
+{
+    unsigned codepoint = md_decode_unicode(ctx->text, off, ctx->size, p_size);
+
+    /* Unlike other punctuation, underscore, hyphen and slash may be part
+     * of a hashtag name. */
+    if(codepoint == _T('_')  ||  codepoint == _T('-')  ||  codepoint == _T('/'))
+        return true;
+
+    return !ISCNTRL_(codepoint)  &&  !ISUNICODEWHITESPACE_(codepoint)  &&  !ISUNICODEPUNCT_(codepoint);
 }
 
 static int
@@ -3554,6 +3576,27 @@ md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_m
                 }
 
                 off++;
+                continue;
+            }
+
+            /* A potential hashtag. */
+            if(ch == _T('#')) {
+                OFF tmp = off + 1;
+                SZ char_size;
+
+                while(tmp < line->end  &&  CH(tmp) == ch)
+                    tmp++;
+
+                if(tmp - off == 1  &&  tmp < line->end  &&
+                    (off == line->beg  ||  ISUNICODEWHITESPACEBEFORE(off))  &&
+                    md_is_hashtag_char(ctx, tmp, &char_size))
+                {
+                    ADD_MARK(ch, off, off+1, MD_MARK_POTENTIAL_OPENER);
+                    /* Push a dummy to remember the line boundaries. */
+                    ADD_MARK('D', line->beg, line->end, 0);
+                }
+
+                off = tmp;
                 continue;
             }
 
@@ -4633,6 +4676,51 @@ md_analyze_permissive_autolink(MD_CTX* ctx, int mark_index)
     md_resolve_range(ctx, mark_index, mark_index + 1);
 }
 
+static void
+md_analyze_hashtag(MD_CTX* ctx, int mark_index)
+{
+    MD_MARK* opener = &ctx->marks[mark_index];
+    MD_MARK* closer = &ctx->marks[mark_index + 1];  /* The dummy. */
+    OFF line_end = closer->end;     /* md_collect_mark() sets this for us */
+    OFF off = opener->end;
+    MD_MARK* cursor = opener;
+    int has_non_digit = false;
+
+    MD_ASSERT(closer->ch == 'D');
+    MD_ASSERT(CH(opener->beg) == _T('#'));
+
+    while(off < line_end) {
+        SZ char_size;
+
+        if(!md_is_hashtag_char(ctx, off, &char_size))
+            break;
+
+        /* Underscore is the only name character which may also form a mark.
+         * If it has been resolved (e.g. in "_see #foo_"), it does not
+         * belong to the name. */
+        if(CH(off) == _T('_')  &&
+           md_scan_right_for_resolved_mark(ctx, cursor, off, &cursor) != NULL)
+            break;
+
+        if(!ISDIGIT(off))
+            has_non_digit = true;
+
+        off += char_size;
+    }
+
+    /* The name must consist of at least one non-digit char. */
+    if(!has_non_digit)
+        return;
+
+    /* Both marks are zero-width so that the whole
+     * "#tag" is output as a normal text inside the span. */
+    opener->end = opener->beg;
+    closer->beg = off;
+    closer->end = off;
+    closer->ch = opener->ch;
+    md_resolve_range(ctx, mark_index, mark_index + 1);
+}
+
 #define MD_ANALYZE_NOSKIP_EMPH  0x01
 
 static inline void
@@ -4685,6 +4773,7 @@ md_analyze_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
             case '.':   MD_FALLTHROUGH();
             case ':':   MD_FALLTHROUGH();
             case '@':   md_analyze_permissive_autolink(ctx, i); break;
+            case '#':   md_analyze_hashtag(ctx, i); break;
             case '|':
                 /* Only "||" is a spoiler mark. Pipe runs of other lengths
                  * are collected for tables and wiki-links; never pair them. */
@@ -4789,6 +4878,9 @@ md_analyze_link_contents(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
         md_analyze_marks(ctx, lines, n_lines, mark_beg, mark_end, autolink_mark_types, emph_mark_types);
     }
 
+    if(ctx->parser.flags & MD_FLAG_HASHTAGS)
+        md_analyze_marks(ctx, lines, n_lines, mark_beg, mark_end, _T("#"), emph_mark_types);
+
     for(i = 0; i < (int) SIZEOF_ARRAY(ctx->opener_stacks); i++)
         ctx->opener_stacks[i].top = -1;
 }
@@ -4839,6 +4931,28 @@ md_enter_leave_span_wikilink(MD_CTX* ctx, int enter, const CHAR* target, SZ targ
 
 abort:
     md_free_attribute(ctx, &target_build);
+    return ret;
+}
+
+static int
+md_enter_leave_span_hashtag(MD_CTX* ctx, int enter, const CHAR* name, SZ name_size)
+{
+    MD_ATTRIBUTE_BUILD name_build = { 0 };
+    MD_SPAN_HASHTAG_DETAIL det;
+    int ret = 0;
+
+    /* The name can contain neither any escape nor any entity. */
+    memset(&det, 0, sizeof(MD_SPAN_HASHTAG_DETAIL));
+    MD_CHECK(md_build_attribute(ctx, name, name_size, MD_BUILD_ATTR_NO_ESCAPES,
+                                &det.name, &name_build));
+
+    if(enter)
+        MD_ENTER_SPAN(MD_SPAN_HASHTAG, &det);
+    else
+        MD_LEAVE_SPAN(MD_SPAN_HASHTAG, &det);
+
+abort:
+    md_free_attribute(ctx, &name_build);
     return ret;
 }
 
@@ -5129,6 +5243,16 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
                     if(closer->flags & MD_MARK_VALIDPERMISSIVEAUTOLINK)
                         MD_CHECK(md_enter_leave_span_a(ctx, (mark->flags & MD_MARK_OPENER),
                                     MD_SPAN_A, dest, dest_size, true, NULL, 0));
+                    break;
+                }
+
+                case '#':       /* Hashtag. */
+                {
+                    const MD_MARK* opener = ((mark->flags & MD_MARK_OPENER) ? mark : &ctx->marks[mark->prev]);
+                    const MD_MARK* closer = &ctx->marks[opener->next];
+
+                    MD_CHECK(md_enter_leave_span_hashtag(ctx, (mark->flags & MD_MARK_OPENER),
+                                STR(opener->beg + 1), closer->beg - (opener->beg + 1)));
                     break;
                 }
 

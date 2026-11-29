@@ -383,6 +383,14 @@ render_open_wikilink_span(MD_HTML* r, const MD_SPAN_WIKILINK_DETAIL* det)
     RENDER_VERBATIM(r, "\">");
 }
 
+static void
+render_open_hashtag_span(MD_HTML* r, const MD_SPAN_HASHTAG_DETAIL* det)
+{
+    RENDER_VERBATIM(r, "<x-hashtag data-name=\"");
+    render_attribute(r, &det->name, render_html_escaped);
+    RENDER_VERBATIM(r, "\">");
+}
+
 
 /**************************************
  ***  HTML renderer implementation  ***
@@ -540,6 +548,7 @@ enter_span_callback(MD_SPANTYPE type, void* detail, void* userdata)
         case MD_SPAN_LATEXMATH_DISPLAY: RENDER_VERBATIM(r, "<x-equation type=\"display\">"); break;
         case MD_SPAN_WIKILINK:          render_open_wikilink_span(r, (MD_SPAN_WIKILINK_DETAIL*) detail); break;
         case MD_SPAN_FOOTNOTE_REF:      render_open_footnote_ref_span(r, (MD_SPAN_FOOTNOTE_REF_DETAIL*) detail); break;
+        case MD_SPAN_HASHTAG:           render_open_hashtag_span(r, (MD_SPAN_HASHTAG_DETAIL*) detail); break;
     }
 
     return 0;
@@ -572,6 +581,7 @@ leave_span_callback(MD_SPANTYPE type, void* detail, void* userdata)
         case MD_SPAN_LATEXMATH_DISPLAY: RENDER_VERBATIM(r, "</x-equation>"); break;
         case MD_SPAN_WIKILINK:          RENDER_VERBATIM(r, "</x-wikilink>"); break;
         case MD_SPAN_FOOTNOTE_REF:      /* noop: enter_span already emitted full HTML */ break;
+        case MD_SPAN_HASHTAG:           RENDER_VERBATIM(r, "</x-hashtag>"); break;
     }
 
     return 0;
