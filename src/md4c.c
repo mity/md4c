@@ -2620,7 +2620,8 @@ md_is_inline_link_spec(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
     /* Optional white space with up to one line break. */
     while(off < lines[line_index].end  &&  ISWHITESPACE(off))
         off++;
-    if(off >= lines[line_index].end  &&  (off >= ctx->size  ||  ISNEWLINE(off))) {
+    /* The line end may point to a trailing space or tab trimmed earlier. */
+    if(off >= lines[line_index].end  &&  (off >= ctx->size  ||  ISNEWLINE(off)  ||  ISBLANK(off))) {
         line_index++;
         if(line_index >= n_lines)
             return false;
