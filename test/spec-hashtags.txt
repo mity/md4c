@@ -58,6 +58,17 @@ Tagged as #release_0_5 and #Y2K.
 --fhashtags
 ````````````````````````````````
 
+A name made only of digits does not form a hashtag. Any other character in
+the name, including an underscore, is enough to make it one:
+
+```````````````````````````````` example
+Issue #42 but #43_ and #4_2 and #42nd.
+.
+<p>Issue #42 but <x-hashtag data-name="43_">#43_</x-hashtag> and <x-hashtag data-name="4_2">#4_2</x-hashtag> and <x-hashtag data-name="42nd">#42nd</x-hashtag>.</p>
+.
+--fhashtags
+````````````````````````````````
+
 The name ends at the first character which cannot be part of it, so the
 punctuation directly following a hashtag does not belong to the name:
 
