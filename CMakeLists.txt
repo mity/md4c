@@ -11,8 +11,18 @@ if(IDF_TARGET)
 endif()
 
 if(NOT IDF_TARGET)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/md4c.h")
+    file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/md4c.h" MD_VERSION_DEFINES
+        REGEX "^#define MD_VERSION_(MAJOR|MINOR|RELEASE)[ \t]+[0-9]+$")
+    foreach(MD_VERSION_PART MAJOR MINOR RELEASE)
+        string(REGEX MATCH "MD_VERSION_${MD_VERSION_PART}[ \t]+([0-9]+)"
+            MD_VERSION_MATCH "${MD_VERSION_DEFINES}")
+        set(MD_VERSION_${MD_VERSION_PART} "${CMAKE_MATCH_1}")
+    endforeach()
+
     project(MD4C
-        VERSION "0.6.0"
+        VERSION "${MD_VERSION_MAJOR}.${MD_VERSION_MINOR}.${MD_VERSION_RELEASE}"
         HOMEPAGE_URL "https://github.com/mity/md4c"
         LANGUAGES C
     )
