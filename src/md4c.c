@@ -899,6 +899,7 @@ struct MD_UNICODE_FOLD_INFO_tag {
     #define ISUNICODEWHITESPACE(off)        md_is_unicode_whitespace__(CH(off))
     #define ISUNICODEWHITESPACEBEFORE(off)  md_is_unicode_whitespace__(CH((off)-1))
 
+    #define ISUNICODEPUNCT_(codepoint)      md_is_unicode_punct__(codepoint)
     #define ISUNICODEPUNCT(off)             md_is_unicode_punct__(md_decode_utf16le__(STR(off), ctx->size - (off), NULL))
     #define ISUNICODEPUNCTBEFORE(off)       md_is_unicode_punct__(md_decode_utf16le_before__(ctx, off))
 
@@ -980,6 +981,7 @@ struct MD_UNICODE_FOLD_INFO_tag {
     #define ISUNICODEWHITESPACE(off)        md_is_unicode_whitespace__(md_decode_utf8__(STR(off), ctx->size - (off), NULL))
     #define ISUNICODEWHITESPACEBEFORE(off)  md_is_unicode_whitespace__(md_decode_utf8_before__(ctx, off))
 
+    #define ISUNICODEPUNCT_(codepoint)      md_is_unicode_punct__(codepoint)
     #define ISUNICODEPUNCT(off)             md_is_unicode_punct__(md_decode_utf8__(STR(off), ctx->size - (off), NULL))
     #define ISUNICODEPUNCTBEFORE(off)       md_is_unicode_punct__(md_decode_utf8_before__(ctx, off))
 
@@ -993,6 +995,7 @@ struct MD_UNICODE_FOLD_INFO_tag {
     #define ISUNICODEWHITESPACE(off)        ISWHITESPACE(off)
     #define ISUNICODEWHITESPACEBEFORE(off)  ISWHITESPACE((off)-1)
 
+    #define ISUNICODEPUNCT_(codepoint)      ISPUNCT_(codepoint)
     #define ISUNICODEPUNCT(off)             ISPUNCT(off)
     #define ISUNICODEPUNCTBEFORE(off)       ISPUNCT((off)-1)
 
@@ -2772,6 +2775,7 @@ md_free_ref_defs(MD_CTX* ctx)
  *  '@': Maybe permissive e-mail auto-link (needs MD_FLAG_PERMISSIVEEMAILAUTOLINKS).
  *  ':': Maybe permissive URL auto-link (needs MD_FLAG_PERMISSIVEURLAUTOLINKS).
  *  '.': Maybe permissive WWW auto-link (needs MD_FLAG_PERMISSIVEWWWAUTOLINKS).
+ *  '#': Maybe hashtag (needs MD_FLAG_HASHTAGS).
  *  'D': Dummy mark, it reserves a space for splitting a previous mark
  *       (e.g. emphasis) or to make more space for storing some special data
  *       related to the preceding mark (e.g. link).
@@ -3026,6 +3030,9 @@ md_build_mark_char_map(MD_CTX* ctx)
     if(ctx->parser.flags & MD_FLAG_PERMISSIVEWWWAUTOLINKS)
         ctx->mark_char_map['.'] = 1;
 
+    if(ctx->parser.flags & MD_FLAG_HASHTAGS)
+        ctx->mark_char_map['#'] = 1;
+
     if((ctx->parser.flags & MD_FLAG_TABLES) || (ctx->parser.flags & MD_FLAG_WIKILINKS) ||
        (ctx->parser.flags & MD_FLAG_SPOILERS))
         ctx->mark_char_map['|'] = 1;
@@ -3262,6 +3269,20 @@ md_is_autolink(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end, int* p_missing_mai
     }
 
     return false;
+}
+
+/* Check whether the character at the given offset can be part of a hashtag
+ * name. The size of the character (in CHAR units) is stored to *p_size. */
+static int
+md_is_hashtag_char(MD_CTX* ctx, OFF off, SZ* p_size)
+{
+    unsigned codepoint = md_decode_unicode(ctx->text, off, ctx->size, p_size);
+
+    /* Unlike other punctuation, underscore may be part of a hashtag name. */
+    if(codepoint == _T('_'))
+        return true;
+
+    return !ISCNTRL_(codepoint)  &&  !ISUNICODEWHITESPACE_(codepoint)  &&  !ISUNICODEPUNCT_(codepoint);
 }
 
 static int
@@ -3554,6 +3575,27 @@ md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_m
                 }
 
                 off++;
+                continue;
+            }
+
+            /* A potential hashtag. */
+            if(ch == _T('#')) {
+                OFF tmp = off + 1;
+                SZ char_size;
+
+                while(tmp < line->end  &&  CH(tmp) == ch)
+                    tmp++;
+
+                if(tmp - off == 1  &&  tmp < line->end  &&
+                    (off == line->beg  ||  ISUNICODEWHITESPACEBEFORE(off))  &&
+                    md_is_hashtag_char(ctx, tmp, &char_size))
+                {
+                    ADD_MARK(ch, off, off+1, MD_MARK_POTENTIAL_OPENER);
+                    /* Push a dummy to remember the line boundaries. */
+                    ADD_MARK('D', line->beg, line->end, 0);
+                }
+
+                off = tmp;
                 continue;
             }
 
