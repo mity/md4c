@@ -48,12 +48,12 @@ Multiple independent hashtags in the same paragraph:
 
 ## Hashtag name
 
-The name may consist of ASCII letters, digits and underscores (`_`):
+The name may consist of letters, digits and underscores (`_`), hyphens (`-`) or slashes (`/`):
 
 ```````````````````````````````` example
-Tagged as #release_0_5 and #Y2K.
+Tagged as #release/1_0_5-beta and #Y2K.
 .
-<p>Tagged as <x-hashtag data-name="release_0_5">#release_0_5</x-hashtag> and <x-hashtag data-name="Y2K">#Y2K</x-hashtag>.</p>
+<p>Tagged as <x-hashtag data-name="release/1_0_5-beta">#release/1_0_5-beta</x-hashtag> and <x-hashtag data-name="Y2K">#Y2K</x-hashtag>.</p>
 .
 --fhashtags
 ````````````````````````````````
@@ -80,6 +80,25 @@ We ship #today, not #tomorrow.
 --fhashtags
 ````````````````````````````````
 
+The name may start or end with a hyphen or a slash:
+
+```````````````````````````````` example
+#-foo #/foo #done- #dir/ #a/- #- #/
+.
+<p><x-hashtag data-name="-foo">#-foo</x-hashtag> <x-hashtag data-name="/foo">#/foo</x-hashtag> <x-hashtag data-name="done-">#done-</x-hashtag> <x-hashtag data-name="dir/">#dir/</x-hashtag> <x-hashtag data-name="a/-">#a/-</x-hashtag> <x-hashtag data-name="-">#-</x-hashtag> <x-hashtag data-name="/">#/</x-hashtag></p>
+.
+--fhashtags
+````````````````````````````````
+
+The following commas or other punctuation not mentioned above is not part of the name:
+
+```````````````````````````````` example
+We travel to #Lugano, but we don't have a passport yet.
+.
+<p>We travel to <x-hashtag data-name="Lugano">#Lugano</x-hashtag>, but we don't have a passport yet.</p>
+.
+--fhashtags
+````````````````````````````````
 
 ## Opt-in flag
 

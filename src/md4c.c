@@ -3278,8 +3278,9 @@ md_is_hashtag_char(MD_CTX* ctx, OFF off, SZ* p_size)
 {
     unsigned codepoint = md_decode_unicode(ctx->text, off, ctx->size, p_size);
 
-    /* Unlike other punctuation, underscore may be part of a hashtag name. */
-    if(codepoint == _T('_'))
+    /* Unlike other punctuation, underscore, hyphen and slash may be part
+     * of a hashtag name. */
+    if(codepoint == _T('_')  ||  codepoint == _T('-')  ||  codepoint == _T('/'))
         return true;
 
     return !ISCNTRL_(codepoint)  &&  !ISUNICODEWHITESPACE_(codepoint)  &&  !ISUNICODEPUNCT_(codepoint);

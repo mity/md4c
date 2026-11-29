@@ -15,7 +15,8 @@ New Features:
     ```
 
     A hashtag is a single `#` immediately followed by its name. The name
-    consists of letters (including the non-ASCII ones), digits and underscores.
+    consists of letters (including the non-ASCII ones), digits, underscores,
+    hyphens and slashes. may be used inside the name too (e.g. `#_project/to-do`).
     A `#` inside a word (e.g. `foo#bar`) or followed only by digits (e.g.
     `#42`) is not treated as a hashtag.
 
