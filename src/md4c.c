@@ -4675,6 +4675,51 @@ md_analyze_permissive_autolink(MD_CTX* ctx, int mark_index)
     md_resolve_range(ctx, mark_index, mark_index + 1);
 }
 
+static void
+md_analyze_hashtag(MD_CTX* ctx, int mark_index)
+{
+    MD_MARK* opener = &ctx->marks[mark_index];
+    MD_MARK* closer = &ctx->marks[mark_index + 1];  /* The dummy. */
+    OFF line_end = closer->end;     /* md_collect_mark() sets this for us */
+    OFF off = opener->end;
+    MD_MARK* cursor = opener;
+    int has_non_digit = false;
+
+    MD_ASSERT(closer->ch == 'D');
+    MD_ASSERT(CH(opener->beg) == _T('#'));
+
+    while(off < line_end) {
+        SZ char_size;
+
+        if(!md_is_hashtag_char(ctx, off, &char_size))
+            break;
+
+        /* Underscore is the only name character which may also form a mark.
+         * If it has been resolved (e.g. in "_see #foo_"), it does not
+         * belong to the name. */
+        if(CH(off) == _T('_')  &&
+           md_scan_right_for_resolved_mark(ctx, cursor, off, &cursor) != NULL)
+            break;
+
+        if(!ISDIGIT(off))
+            has_non_digit = true;
+
+        off += char_size;
+    }
+
+    /* The name must consist of at least one non-digit char. */
+    if(!has_non_digit)
+        return;
+
+    /* Both marks are zero-width so that the whole
+     * "#tag" is output as a normal text inside the span. */
+    opener->end = opener->beg;
+    closer->beg = off;
+    closer->end = off;
+    closer->ch = opener->ch;
+    md_resolve_range(ctx, mark_index, mark_index + 1);
+}
+
 #define MD_ANALYZE_NOSKIP_EMPH  0x01
 
 static inline void
@@ -4727,6 +4772,7 @@ md_analyze_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
             case '.':   MD_FALLTHROUGH();
             case ':':   MD_FALLTHROUGH();
             case '@':   md_analyze_permissive_autolink(ctx, i); break;
+            case '#':   md_analyze_hashtag(ctx, i); break;
             case '|':
                 /* Only "||" is a spoiler mark. Pipe runs of other lengths
                  * are collected for tables and wiki-links; never pair them. */
@@ -4831,6 +4877,9 @@ md_analyze_link_contents(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
         md_analyze_marks(ctx, lines, n_lines, mark_beg, mark_end, autolink_mark_types, emph_mark_types);
     }
 
+    if(ctx->parser.flags & MD_FLAG_HASHTAGS)
+        md_analyze_marks(ctx, lines, n_lines, mark_beg, mark_end, _T("#"), emph_mark_types);
+
     for(i = 0; i < (int) SIZEOF_ARRAY(ctx->opener_stacks); i++)
         ctx->opener_stacks[i].top = -1;
 }
@@ -4881,6 +4930,28 @@ md_enter_leave_span_wikilink(MD_CTX* ctx, int enter, const CHAR* target, SZ targ
 
 abort:
     md_free_attribute(ctx, &target_build);
+    return ret;
+}
+
+static int
+md_enter_leave_span_hashtag(MD_CTX* ctx, int enter, const CHAR* name, SZ name_size)
+{
+    MD_ATTRIBUTE_BUILD name_build = { 0 };
+    MD_SPAN_HASHTAG_DETAIL det;
+    int ret = 0;
+
+    /* The name can contain neither any escape nor any entity. */
+    memset(&det, 0, sizeof(MD_SPAN_HASHTAG_DETAIL));
+    MD_CHECK(md_build_attribute(ctx, name, name_size, MD_BUILD_ATTR_NO_ESCAPES,
+                                &det.name, &name_build));
+
+    if(enter)
+        MD_ENTER_SPAN(MD_SPAN_HASHTAG, &det);
+    else
+        MD_LEAVE_SPAN(MD_SPAN_HASHTAG, &det);
+
+abort:
+    md_free_attribute(ctx, &name_build);
     return ret;
 }
 
@@ -5171,6 +5242,16 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
                     if(closer->flags & MD_MARK_VALIDPERMISSIVEAUTOLINK)
                         MD_CHECK(md_enter_leave_span_a(ctx, (mark->flags & MD_MARK_OPENER),
                                     MD_SPAN_A, dest, dest_size, true, NULL, 0));
+                    break;
+                }
+
+                case '#':       /* Hashtag. */
+                {
+                    const MD_MARK* opener = ((mark->flags & MD_MARK_OPENER) ? mark : &ctx->marks[mark->prev]);
+                    const MD_MARK* closer = &ctx->marks[opener->next];
+
+                    MD_CHECK(md_enter_leave_span_hashtag(ctx, (mark->flags & MD_MARK_OPENER),
+                                STR(opener->beg + 1), closer->beg - (opener->beg + 1)));
                     break;
                 }
 
