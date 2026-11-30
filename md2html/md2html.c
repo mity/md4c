@@ -293,7 +293,7 @@ usage(void)
         "Convert input FILE (or standard input) in Markdown format to HTML.\n"
         "\n"
         "General options:\n"
-        "  -o  --output=FILE    Output file (default is standard output)\n"
+        "  -o, --output=FILE    Output file (default is standard output)\n"
         "  -f, --full-html      Generate full HTML document, including header\n"
         "  -x, --xhtml          Generate XHTML instead of HTML\n"
         "  -s, --stat           Measure time of input parsing\n"
