@@ -54,8 +54,8 @@ struct MD_HTML_tag {
     char escape_map[256];
 };
 
-#define NEED_HTML_ESC_FLAG   0x1
-#define NEED_URL_ESC_FLAG    0x2
+#define NEED_HTML_ESC_FLAG   1U << 0
+#define NEED_URL_ESC_FLAG    1U << 1
 
 
 /*****************************************

@@ -1457,7 +1457,7 @@ struct MD_ATTRIBUTE_BUILD_tag {
 };
 
 
-#define MD_BUILD_ATTR_NO_ESCAPES    0x0001
+#define MD_BUILD_ATTR_NO_ESCAPES    1U << 0
 
 static int
 md_build_attr_append_substr(MD_CTX* ctx, MD_ATTRIBUTE_BUILD* build,
