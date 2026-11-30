@@ -34,10 +34,10 @@
 
 
 /* If set, debug output from md_parse() is sent to stderr. */
-#define MD_HTML_FLAG_DEBUG                  0x0001
-#define MD_HTML_FLAG_VERBATIM_ENTITIES      0x0002
-#define MD_HTML_FLAG_SKIP_UTF8_BOM          0x0004
-#define MD_HTML_FLAG_XHTML                  0x0008
+#define MD_HTML_FLAG_DEBUG                  1U << 0
+#define MD_HTML_FLAG_VERBATIM_ENTITIES      1U << 1
+#define MD_HTML_FLAG_SKIP_UTF8_BOM          1U << 2
+#define MD_HTML_FLAG_XHTML                  1U << 3
 
 
 /* Render Markdown into HTML.
