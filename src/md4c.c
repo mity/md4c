@@ -6520,14 +6520,12 @@ md_enter_child_containers(MD_CTX* ctx, int n_children)
             case _T('-'):
             case _T('+'):
             case _T('*'):
-                /* Remember offset in ctx->block_bytes so we can revisit the
-                 * block if we detect it is a loose list. */
                 MD_CHECK(md_end_current_block(ctx));
-                c->block_byte_off = ctx->n_block_bytes;
-
                 MD_CHECK(md_push_container_bytes(ctx,
                                 (is_ordered_list ? MD_BLOCK_OL : MD_BLOCK_UL),
                                 c->start, c->ch, MD_BLOCK_CONTAINER_OPENER));
+                /* The opener follows any blank blocks flushed by the push. */
+                c->block_byte_off = ctx->n_block_bytes - sizeof(MD_BLOCK);
                 MD_CHECK(md_push_container_bytes(ctx, MD_BLOCK_LI,
                                 c->task_mark_off,
                                 (c->is_task ? CH(c->task_mark_off) : 0),
