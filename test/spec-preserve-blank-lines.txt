@@ -93,6 +93,26 @@ foo
 --fpreserve-blank-lines
 ````````````````````````````````
 
+A blank line before a loose list does not affect its tightness:
+
+```````````````````````````````` example
+Paragraph
+
+* one
+
+* two
+.
+<p>Paragraph</p>
+<ul>
+<li><p>one</p>
+</li>
+<li><p>two</p>
+</li>
+</ul>
+.
+--fpreserve-blank-lines
+````````````````````````````````
+
 Blank lines inside a block quote are reported inside it:
 
 ```````````````````````````````` example
