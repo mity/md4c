@@ -542,7 +542,7 @@ md_lookup_line(OFF off, const MD_LINE* lines, MD_SIZE n_lines, MD_SIZE* p_line_i
         line = &lines[pivot];
 
         if(off < line->beg) {
-            if(hi == 0  ||  lines[hi-1].end < off) {
+            if(pivot == 0  ||  lines[pivot-1].end < off) {
                 if(p_line_index != NULL)
                     *p_line_index = pivot;
                 return line;
