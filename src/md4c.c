@@ -3106,7 +3106,7 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
             /* But if we eventually fail, remember it as a potential closer
              * of its own length for future attempts. This mitigates needs for
              * rescans. */
-            if(closer_end - closer_beg < CODESPAN_MARK_MAXLEN) {
+            if(closer_end - closer_beg <= CODESPAN_MARK_MAXLEN) {
                 if(closer_beg > last_potential_closers[closer_end - closer_beg - 1])
                     last_potential_closers[closer_end - closer_beg - 1] = closer_beg;
             }
