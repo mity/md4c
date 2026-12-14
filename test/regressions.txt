@@ -1621,3 +1621,15 @@ http://?q=1
 .
 --fpermissive-url-autolinks
 ````````````````````````````````
+
+
+## Code span delimited by the maximum number of back-ticks
+
+A run of 32 back-ticks is a valid code span delimiter, so the scan for its
+closer must not be short-circuited by the memo of already seen runs.
+
+```````````````````````````````` example
+` x ````````````````````````````````<i>y</i>````````````````````````````````
+.
+<p>` x <code>&lt;i&gt;y&lt;/i&gt;</code></p>
+````````````````````````````````
