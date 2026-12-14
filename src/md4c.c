@@ -2438,6 +2438,7 @@ md_is_link_reference_definition(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lin
     OFF title_contents_end;
     MD_SIZE title_contents_line_index;
     int title_is_multiline = false;
+    OFF title_end;
     OFF off;
     MD_SIZE line_index = 0;
     MD_SIZE tmp_line_index;
@@ -2474,13 +2475,14 @@ md_is_link_reference_definition(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lin
     /* (Optional) title. Note we interpret it as an title only if nothing
      * more follows on its last line. */
     if(md_is_link_title(ctx, lines + line_index, n_lines - line_index, off,
-                &off, &title_contents_line_index, &tmp_line_index,
+                &title_end, &title_contents_line_index, &tmp_line_index,
                 &title_contents_beg, &title_contents_end)
-        &&  off >= lines[line_index + tmp_line_index].end)
+        &&  title_end >= lines[line_index + tmp_line_index].end)
     {
         title_is_multiline = (tmp_line_index != title_contents_line_index);
         title_contents_line_index += line_index;
         line_index += tmp_line_index;
+        off = title_end;
     } else {
         /* Not a title. */
         title_is_multiline = false;
