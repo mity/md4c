@@ -1646,9 +1646,12 @@ md_label_hash(const CHAR* label, SZ size)
         is_whitespace = ISUNICODEWHITESPACE_(codepoint) || ISNEWLINE_(label[off]);
 
         if(is_whitespace) {
+            off = md_skip_unicode_whitespace(label, off, size);
+            /* Trailing whitespace compares equal to the end of the label. */
+            if(off >= size)
+                break;
             codepoint = ' ';
             hash = md_fnv1a(hash, &codepoint, sizeof(unsigned));
-            off = md_skip_unicode_whitespace(label, off, size);
         } else {
             MD_UNICODE_FOLD_INFO fold_info;
 
