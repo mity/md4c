@@ -1621,3 +1621,64 @@ http://?q=1
 .
 --fpermissive-url-autolinks
 ````````````````````````````````
+
+## [Issue 480](https://github.com/mity/md4c/issues/480) (subcase 1)
+
+Link reference labels ending in whitespace (such as a tab) must hash the same
+as the normalized label without trailing whitespace.
+
+```````````````````````````````` example
+[ref]: /u
+
+[ref→]
+.
+<p><a href="/u">ref→</a></p>
+````````````````````````````````
+
+```````````````````````````````` example
+[ref]: /u
+
+[text][ref→]
+.
+<p><a href="/u">text</a></p>
+````````````````````````````````
+
+```````````````````````````````` example
+[ref]: /u
+
+[ref→][]
+.
+<p><a href="/u">ref→</a></p>
+````````````````````````````````
+
+```````````````````````````````` example
+[a b]: /u
+
+[A→ b→]
+.
+<p><a href="/u">A→ b→</a></p>
+````````````````````````````````
+
+```````````````````````````````` example
+[ref]: /u
+
+[ref ]
+.
+<p><a href="/u">ref </a></p>
+````````````````````````````````
+
+```````````````````````````````` example
+[ref]: /u
+
+[ref→x]
+.
+<p>[ref→x]</p>
+````````````````````````````````
+
+```````````````````````````````` example
+[ab]: /u
+
+[a b]
+.
+<p>[a b]</p>
+````````````````````````````````
