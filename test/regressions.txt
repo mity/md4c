@@ -5,6 +5,49 @@ These are (mostly) unit tests collected via bug resolving. Adding them here
 prevents us from reintroducing subtle bugs which we've already seen.
 
 
+## Wiki-link whose label contains an image with brackets in its destination
+
+Resolving an inline image inside a wiki-link label disables the marks in its
+destination. This must not clear the marker saying the wiki-link opener is
+already paired: an extra closing bracket after the label has to stay literal
+instead of re-pairing the resolved opener.
+
+```````````````````````````````` example
+[[o|![]([[)]]]
+.
+<p><x-wikilink data-target="o"><img src="%5B%5B" alt=""></x-wikilink>]</p>
+.
+--fwiki-links
+````````````````````````````````
+
+
+```````````````````````````````` example
+[[o|![]([a[b)]]]
+.
+<p><x-wikilink data-target="o"><img src="%5Ba%5Bb" alt=""></x-wikilink>]</p>
+.
+--fwiki-links
+````````````````````````````````
+
+
+```````````````````````````````` example
+[[o|![x]([[)]]]
+.
+<p><x-wikilink data-target="o"><img src="%5B%5B" alt="x"></x-wikilink>]</p>
+.
+--fwiki-links
+````````````````````````````````
+
+
+```````````````````````````````` example
+[[o|![]([[)]]]]
+.
+<p><x-wikilink data-target="o"><img src="%5B%5B" alt=""></x-wikilink>]]</p>
+.
+--fwiki-links
+````````````````````````````````
+
+
 ## [Issue 2](https://github.com/mity/md4c/issues/2)
 
 Raw HTML block:
