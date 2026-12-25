@@ -2980,7 +2980,11 @@ md_disable_marks(MD_CTX* ctx, int mark_index0, int mark_index1)
         MD_MARK* mark = &ctx->marks[i];
 
         mark->ch = 'D';
-        mark->flags = 0;
+        /* A bracket opener dummy carries the flag that its opener has
+         * already been paired. Disabling marks inside the opener's range
+         * (e.g. a wiki-link destination) must not clear it; otherwise a
+         * later closer can re-pair the opener. */
+        mark->flags &= MD_MARK_DUMMY_BRACKET_CONSUMED;
     }
 }
 
