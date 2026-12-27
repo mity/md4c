@@ -4313,7 +4313,6 @@ md_analyze_dollar(MD_CTX* ctx, int mark_index)
 
         if(opener->end - opener->beg == closer->end - closer->beg) {
             /* We are the matching closer */
-            md_pop_openers(ctx, opener_index);
             md_disable_marks(ctx, opener_index+1, closer_index);
             md_resolve_range(ctx, opener_index, closer_index);
 
@@ -4754,11 +4753,17 @@ md_analyze_link_contents(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
     CHAR emph_mark_types[16];
     SZ n_emph_mark_types = 0;
 
+    if(ctx->parser.flags & MD_FLAG_LATEXMATHSPANS) {
+        /* Resolve math spans before emphasis and other delimiter-run spans so
+         * delimiters such as '*', '_' or '~' inside $...$ / $$...$$ cannot
+         * pair with outer openers and break the math span. */
+        md_analyze_marks(ctx, lines, n_lines, mark_beg, mark_end, _T("$"), NULL);
+        DOLLAR_OPENERS.top = -1;
+    }
+
     emph_mark_types[n_emph_mark_types++] = _T('&');
     emph_mark_types[n_emph_mark_types++] = _T('*');
     emph_mark_types[n_emph_mark_types++] = _T('_');
-    if(ctx->parser.flags & MD_FLAG_LATEXMATHSPANS)
-        emph_mark_types[n_emph_mark_types++] = _T('$');
     if(ctx->parser.flags & MD_FLAG_HIGHLIGHT)
         emph_mark_types[n_emph_mark_types++] = _T('=');
     if(ctx->parser.flags & MD_FLAG_INSERT)

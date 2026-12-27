@@ -68,6 +68,147 @@ $$
 --flatex-math
 ````````````````````````````````
 
+Math spans take precedence over emphasis, strikethrough, highlight, spoiler and
+similar delimiter-run spans, so delimiter characters like `*`, `_` or `~` inside
+a math span do not pair with outer openers (links, code spans, raw HTML and
+`<...>` autolinks still resolve first):
+
+```````````````````````````````` example
+*note $a^* + b$ here*
+.
+<p><em>note <x-equation>a^* + b</x-equation> here</em></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+*(outer **inner $C^*_{\text{x}}$**: compare $C^*_{\text{x}}$)*
+.
+<p><em>(outer <strong>inner <x-equation>C^*_{\text{x}}</x-equation></strong>: compare <x-equation>C^*_{\text{x}}</x-equation>)</em></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+_sub $x_{i}$ end_ and __sub $x_{i}$ end__
+.
+<p><em>sub <x-equation>x_{i}</x-equation> end</em> and <strong>sub <x-equation>x_{i}</x-equation> end</strong></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+**dual $A^{**}$ end** and **star $x* + 1$ end**
+.
+<p><strong>dual <x-equation>A^{**}</x-equation> end</strong> and <strong>star <x-equation>x* + 1</x-equation> end</strong></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+*display $$C^*_{t}$$ end*
+.
+<p><em>display <x-equation type="display">C^*_{t}</x-equation> end</em></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+*before $a^* +
+b$ after*
+.
+<p><em>before <x-equation>a^* + b</x-equation> after</em></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+~~strike $a ~~ b$ end~~
+.
+<p><del>strike <x-equation>a ~~ b</x-equation> end</del></p>
+.
+--flatex-math --fstrikethrough
+````````````````````````````````
+
+```````````````````````````````` example
+||spoiler $x || y$ end||
+.
+<p><x-spoiler>spoiler <x-equation>x || y</x-equation> end</x-spoiler></p>
+.
+--flatex-math --fspoilers
+````````````````````````````````
+
+```````````````````````````````` example
+^sup $x^2$ end^
+.
+<p><sup>sup <x-equation>x^2</x-equation> end</sup></p>
+.
+--flatex-math --fsuperscripts
+````````````````````````````````
+
+```````````````````````````````` example
+*a $x &amp; y*$ b*
+.
+<p><em>a <x-equation>x &amp;amp; y*</x-equation> b</em></p>
+.
+--flatex-math
+````````````````````````````````
+
+Links still take precedence over math spans, while math inside link text takes
+precedence over emphasis inside that link:
+
+```````````````````````````````` example
+*a $b [c$](u) d*
+.
+<p><em>a $b <a href="u">c$</a> d</em></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+[*a $x*$ b*](u)
+.
+<p><a href="u"><em>a <x-equation>x*</x-equation> b</em></a></p>
+.
+--flatex-math
+````````````````````````````````
+
+Because math spans resolve before emphasis, a closing `$` across emphasis
+delimiters forms a math span, whereas unmatched `$` characters do not disrupt
+enclosing emphasis:
+
+```````````````````````````````` example
+*a $b* c$
+.
+<p>*a <x-equation>b* c</x-equation></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+**$5** vs **5$**
+.
+<p><strong><x-equation>5** vs **5</x-equation></strong></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+*price $5* and *cost $10*
+.
+<p><em>price $5</em> and <em>cost $10</em></p>
+.
+--flatex-math
+````````````````````````````````
+
+```````````````````````````````` example
+*price $5* and $a + b$
+.
+<p><em>price $5</em> and <x-equation>a + b</x-equation></p>
+.
+--flatex-math
+````````````````````````````````
+
 Note though that many (simple) renderers may output the math spans just as a
 verbatim text. (This includes the HTML renderer used by the `md2html` utility.)
 
