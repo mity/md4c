@@ -23,6 +23,11 @@ if __name__ == "__main__":
         err_count += 1
     print()
 
+    print("Testing md2html Utility options:")
+    sys.stdout.flush()
+    subprocess.run([sys.executable, "md2html-tests.py", program])
+    print()
+
     for testsuite in glob.glob('*.txt'):
         print("Testing {}".format(testsuite))
         sys.stdout.flush()
