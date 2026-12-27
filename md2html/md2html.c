@@ -184,35 +184,37 @@ process_file(const char* in_path, FILE* in, FILE* out)
         goto out;
     }
 
-    /* Write down the document in the HTML format. */
+    /* Write down the document in HTML or XHTML format. */
     if(want_fullhtml) {
         if(want_xhtml) {
-            fprintf(out, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-            fprintf(out, "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" "
-                            "\"http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd\">\n");
-            fprintf(out, "<html xmlns=\"http://www.w3.org/1999/xhtml\">\n");
+            fprintf(out, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                         "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" "
+                             "\"http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd\">\n"
+                         "<html xmlns=\"http://www.w3.org/1999/xhtml\">\n");
         } else {
-            fprintf(out, "<!DOCTYPE html>\n");
-            fprintf(out, "<html>\n");
+            fprintf(out, "<!DOCTYPE html>\n"
+                         "<html>\n");
         }
-        fprintf(out, "<head>\n");
-        fprintf(out, "<title>%s</title>\n", html_title ? html_title : "");
-        fprintf(out, "<meta name=\"generator\" content=\"md2html\"%s>\n", want_xhtml ? " /" : "");
+        fprintf(out, "<head>\n"
+                     "<title>%s</title>\n"
+                     "<meta name=\"generator\" content=\"md2html\"%s>\n",
+                     html_title ? html_title : "",
+                     want_xhtml ? " /" : "");
 #if !defined MD4C_USE_ASCII && !defined MD4C_USE_UTF16
         fprintf(out, "<meta charset=\"UTF-8\"%s>\n", want_xhtml ? " /" : "");
 #endif
         if(css_path != NULL) {
             fprintf(out, "<link rel=\"stylesheet\" href=\"%s\"%s>\n", css_path, want_xhtml ? " /" : "");
         }
-        fprintf(out, "</head>\n");
-        fprintf(out, "<body>\n");
+        fprintf(out, "</head>\n"
+                     "<body>\n");
     }
 
     fwrite(buf_out.data, 1, buf_out.size, out);
 
     if(want_fullhtml) {
-        fprintf(out, "</body>\n");
-        fprintf(out, "</html>\n");
+        fprintf(out, "</body>\n"
+                     "</html>\n");
     }
 
     if(want_stat) {
@@ -359,7 +361,11 @@ usage(void)
 static void
 version(void)
 {
-    printf("%d.%d.%d\n", MD_VERSION_MAJOR, MD_VERSION_MINOR, MD_VERSION_RELEASE);
+    printf("md2html %d.%d.%d\n"
+           "Copyright (c) 2016-2026 Martin Mitáš\n"
+           "License: MIT\n",
+           MD_VERSION_MAJOR, MD_VERSION_MINOR, MD_VERSION_RELEASE
+    );
 }
 
 static const char* input_path = NULL;
@@ -374,7 +380,7 @@ cmdline_callback(int opt, char const* value, void* data)
         case 0:
             if(input_path) {
                 fprintf(stderr, "Too many arguments. Only one input file can be specified.\n");
-                fprintf(stderr, "Use --help for more info.\n");
+                fprintf(stderr, "Try 'md2html --help' for more information.\n");
                 exit(EXIT_FAILURE);
             }
             input_path = value;
@@ -423,7 +429,7 @@ cmdline_callback(int opt, char const* value, void* data)
 
         default:
             fprintf(stderr, "Illegal option: %s\n", value);
-            fprintf(stderr, "Use --help for more info.\n");
+            fprintf(stderr, "Try 'md2html --help' for more information.\n");
             exit(EXIT_FAILURE);
             break;
     }
