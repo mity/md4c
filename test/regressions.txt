@@ -1621,3 +1621,54 @@ http://?q=1
 .
 --fpermissive-url-autolinks
 ````````````````````````````````
+
+
+## Inline scan horizons must not leak between passes
+
+The raw HTML and permissive autolink scans memoize how far they have already
+looked. Footnote definitions are emitted in reference order, so their contents
+can be analyzed after a later part of the document has already been scanned.
+
+```````````````````````````````` example
+[^a]: x <!-- <b>y</b> --> z
+
+[^a]
+
+p
+p <!-- unterminated
+.
+<p><sup><a href="#fn-1" id="fnref-1-1">1</a></sup></p>
+<p>p
+p &lt;!-- unterminated</p>
+<section class="footnotes">
+<ol>
+<li id="fn-1">
+x <!-- <b>y</b> --> z<a href="#fnref-1-1" class="footnote-backref">&#8617;</a>
+</li>
+</ol>
+</section>
+.
+--ffootnotes
+````````````````````````````````
+
+```````````````````````````````` example
+[^a]: www.example.com/path
+
+[^a]
+
+p
+p www.zzz.qq/path`code`
+.
+<p><sup><a href="#fn-1" id="fnref-1-1">1</a></sup></p>
+<p>p
+p www.zzz.qq/path<code>code</code></p>
+<section class="footnotes">
+<ol>
+<li id="fn-1">
+<a href="http://www.example.com/path">www.example.com/path</a><a href="#fnref-1-1" class="footnote-backref">&#8617;</a>
+</li>
+</ol>
+</section>
+.
+--ffootnotes --fpermissive-www-autolinks
+````````````````````````````````

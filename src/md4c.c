@@ -4718,6 +4718,19 @@ md_analyze_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table
     /* Reset the previously collected stack of marks. */
     ctx->n_marks = 0;
 
+    /* The scan horizons below record how far the raw HTML and permissive
+     * autolink scans have already looked. They are document offsets and they
+     * only mean "nothing to see there" as long as we keep moving forward over
+     * the document, which holds inside a single pass but not between two of
+     * them: md_process_footnote_defs() walks the footnote definitions in the
+     * order they are referenced, so a pass can start before a previous one
+     * did. */
+    ctx->html_comment_horizon = 0;
+    ctx->html_proc_instr_horizon = 0;
+    ctx->html_decl_horizon = 0;
+    ctx->html_cdata_horizon = 0;
+    ctx->permissive_autolink_tail_horizon = 0;
+
     /* Collect all marks. */
     MD_CHECK(md_collect_marks(ctx, lines, n_lines, table_mode));
 
