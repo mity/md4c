@@ -1705,3 +1705,13 @@ x|y</p>
 .
 --ftables
 ````````````````````````````````
+
+## `MD_FLAG_COLLAPSEWHITESPACE`: a tab is collapsed into a space too.
+
+```````````````````````````````` example
+a→b
+.
+<p>a b</p>
+.
+--fcollapse-whitespace
+````````````````````````````````

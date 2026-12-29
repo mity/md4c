@@ -3669,7 +3669,7 @@ md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_m
                     tmp++;
 
                 if(tmp - off > 1  ||  ch != _T(' '))
-                    ADD_MARK(ch, off, tmp, MD_MARK_RESOLVED);
+                    ADD_MARK(_T(' '), off, tmp, MD_MARK_RESOLVED);
 
                 off = tmp;
                 continue;
