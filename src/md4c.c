@@ -6336,14 +6336,14 @@ md_is_html_block_start_condition(MD_CTX* ctx, OFF beg)
             return 4;
 
         /* Check for type 5: <![CDATA[ */
-        if(off + 8 < ctx->size) {
+        if(off + 8 <= ctx->size) {
             if(md_ascii_eq(STR(off), _T("![CDATA["), 8))
                 return 5;
         }
     }
 
     /* Check for type 6: Many possible starting tags listed above. */
-    if(off + 1 < ctx->size  &&  (ISALPHA(off) || (CH(off) == _T('/') && ISALPHA(off+1)))) {
+    if(off < ctx->size  &&  (ISALPHA(off) || (off + 1 < ctx->size && CH(off) == _T('/') && ISALPHA(off+1)))) {
         int slot;
         const TAG* tags;
 
