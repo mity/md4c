@@ -1678,3 +1678,30 @@ foo <![CDATA[
 ]]> baz</p>
 .
 ````````````````````````````````
+
+## A line indented as a code block is a paragraph continuation; it cannot start an HTML block.
+
+```````````````````````````````` example
+Foo
+    <div>
+x
+.
+<p>Foo
+<div>
+x</p>
+.
+````````````````````````````````
+
+## Likewise, it cannot be a table underline.
+
+```````````````````````````````` example
+a|b
+    --|--
+x|y
+.
+<p>a|b
+--|--
+x|y</p>
+.
+--ftables
+````````````````````````````````
