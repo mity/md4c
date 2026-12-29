@@ -1725,3 +1725,18 @@ https://*a*
 .
 --fpermissive-url-autolinks
 ````````````````````````````````
+
+## Use the same form of `<br />` for preserved blank lines as elsewhere.
+
+```````````````````````````````` example
+a
+
+
+b
+.
+<p>a</p>
+<br />
+<p>b</p>
+.
+--fpreserve-blank-lines --xhtml
+````````````````````````````````

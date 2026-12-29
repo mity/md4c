@@ -431,7 +431,7 @@ render_blank_block(MD_HTML* r, const MD_BLOCK_BLANK_DETAIL* det)
     /* The first blank line is the ordinary block separation CommonMark already
      * implies; render only the surplus (line_count - 1) as <br>. */
     for(i = 1; i < det->line_count; i++)
-        RENDER_VERBATIM(r, (r->flags & MD_HTML_FLAG_XHTML) ? "<br/>\n" : "<br>\n");
+        RENDER_VERBATIM(r, (r->flags & MD_HTML_FLAG_XHTML) ? "<br />\n" : "<br>\n");
 }
 
 static int
