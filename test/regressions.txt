@@ -1621,3 +1621,14 @@ http://?q=1
 .
 --fpermissive-url-autolinks
 ````````````````````````````````
+
+## Autolink scheme boundaries
+
+A URI autolink scheme is 2-32 characters and begins with a letter, so a
+digit-led scheme is plain text while a 32-character scheme is a link:
+
+```````````````````````````````` example
+<1a:foo> <aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:foo> <aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:foo>
+.
+<p>&lt;1a:foo&gt; <a href="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:foo">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:foo</a> &lt;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:foo&gt;</p>
+````````````````````````````````
