@@ -3169,13 +3169,14 @@ md_is_autolink_uri(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end)
     MD_ASSERT(CH(beg) == _T('<'));
 
     /* Check for scheme. */
-    if(off >= max_end  ||  !ISALNUM(off))
+    if(off >= max_end  ||  !ISALPHA(off))
         return false;
     off++;
     while(1) {
         if(off >= max_end)
             return false;
-        if(off - beg > 32)
+        /* The scheme has 2 to 32 characters; beg points to the '<'. */
+        if(off - (beg+1) > 32)
             return false;
         if(CH(off) == _T(':')  &&  off - beg >= 3)
             break;

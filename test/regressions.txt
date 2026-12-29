@@ -1621,3 +1621,22 @@ http://?q=1
 .
 --fpermissive-url-autolinks
 ````````````````````````````````
+
+
+## The scheme of an autolink has to start with a letter.
+
+```````````````````````````````` example
+<1abc:foo>
+.
+<p>&lt;1abc:foo&gt;</p>
+.
+````````````````````````````````
+
+## The scheme of an autolink may have up to 32 characters.
+
+```````````````````````````````` example
+<abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:x>
+.
+<p><a href="abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:x">abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:x</a></p>
+.
+````````````````````````````````
