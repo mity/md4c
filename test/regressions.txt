@@ -1649,3 +1649,32 @@ x </a/> y
 <p>x &lt;/a/&gt; y</p>
 .
 ````````````````````````````````
+
+## A comment, processing instruction or CDATA section may be opened at the very end of a line.
+
+```````````````````````````````` example
+foo <!--
+bar --> baz
+.
+<p>foo <!--
+bar --> baz</p>
+.
+````````````````````````````````
+
+```````````````````````````````` example
+foo <?
+?> baz
+.
+<p>foo <?
+?> baz</p>
+.
+````````````````````````````````
+
+```````````````````````````````` example
+foo <![CDATA[
+]]> baz
+.
+<p>foo <![CDATA[
+]]> baz</p>
+.
+````````````````````````````````

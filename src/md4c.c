@@ -1270,7 +1270,7 @@ md_is_html_comment(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, 
 
     MD_ASSERT(CH(beg) == _T('<'));
 
-    if(off + 4 >= lines[0].end)
+    if(off + 4 > lines[0].end)
         return false;
     if(CH(off+1) != _T('!')  ||  CH(off+2) != _T('-')  ||  CH(off+3) != _T('-'))
         return false;
@@ -1288,7 +1288,7 @@ md_is_html_processing_instruction(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_l
 {
     OFF off = beg;
 
-    if(off + 2 >= lines[0].end)
+    if(off + 2 > lines[0].end)
         return false;
     if(CH(off+1) != _T('?'))
         return false;
@@ -1303,7 +1303,7 @@ md_is_html_declaration(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF b
 {
     OFF off = beg;
 
-    if(off + 2 >= lines[0].end)
+    if(off + 2 > lines[0].end)
         return false;
     if(CH(off+1) != _T('!'))
         return false;
@@ -1328,7 +1328,7 @@ md_is_html_cdata(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OF
 
     OFF off = beg;
 
-    if(off + open_size >= lines[0].end)
+    if(off + open_size > lines[0].end)
         return false;
     if(memcmp(STR(off), open_str, open_size * sizeof(CHAR)) != 0)
         return false;
