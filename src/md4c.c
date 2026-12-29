@@ -3533,7 +3533,8 @@ md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_m
                         ADD_MARK(ch, off-scheme_size, off+1+suffix_size, MD_MARK_POTENTIAL_OPENER);
                         /* Push a dummy as a reserve for a closer. */
                         ADD_MARK('D', line->beg, line->end, 0);
-                        off += 1 + suffix_size;
+                        /* The ':' itself is skipped below. */
+                        off += suffix_size;
                         break;
                     }
                 }
