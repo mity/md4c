@@ -1169,7 +1169,7 @@ md_is_html_tag(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF 
             } else if(attr_state <= 2 && CH(off) == _T('>')) {
                 /* End. */
                 goto done;
-            } else if(attr_state <= 2 && CH(off) == _T('/') && off+1 < line_end && CH(off+1) == _T('>')) {
+            } else if(attr_state >= 0 && attr_state <= 2 && CH(off) == _T('/') && off+1 < line_end && CH(off+1) == _T('>')) {
                 /* End with digraph '/>' */
                 off++;
                 goto done;

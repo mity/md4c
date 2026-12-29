@@ -1640,3 +1640,12 @@ http://?q=1
 <p><a href="abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:x">abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:x</a></p>
 .
 ````````````````````````````````
+
+## A closing tag cannot end with `/>`.
+
+```````````````````````````````` example
+x </a/> y
+.
+<p>x &lt;/a/&gt; y</p>
+.
+````````````````````````````````
