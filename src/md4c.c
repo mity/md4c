@@ -3168,17 +3168,17 @@ md_is_autolink_uri(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end)
 
     MD_ASSERT(CH(beg) == _T('<'));
 
-    /* Check for scheme. */
-    if(off >= max_end  ||  !ISALNUM(off))
+    /* Check for scheme: 2-32 characters, beginning with a letter. */
+    if(off >= max_end  ||  !ISALPHA(off))
         return false;
     off++;
     while(1) {
         if(off >= max_end)
             return false;
-        if(off - beg > 32)
-            return false;
         if(CH(off) == _T(':')  &&  off - beg >= 3)
             break;
+        if(off - beg > 32)
+            return false;
         if(!ISALNUM(off) && CH(off) != _T('+') && CH(off) != _T('-') && CH(off) != _T('.'))
             return false;
         off++;
