@@ -1621,3 +1621,122 @@ http://?q=1
 .
 --fpermissive-url-autolinks
 ````````````````````````````````
+
+
+## The scheme of an autolink has to start with a letter.
+
+```````````````````````````````` example
+<1abc:foo>
+.
+<p>&lt;1abc:foo&gt;</p>
+.
+````````````````````````````````
+
+## The scheme of an autolink may have up to 32 characters.
+
+```````````````````````````````` example
+<abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:x>
+.
+<p><a href="abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:x">abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:x</a></p>
+.
+````````````````````````````````
+
+## A closing tag cannot end with `/>`.
+
+```````````````````````````````` example
+x </a/> y
+.
+<p>x &lt;/a/&gt; y</p>
+.
+````````````````````````````````
+
+## A comment, processing instruction or CDATA section may be opened at the very end of a line.
+
+```````````````````````````````` example
+foo <!--
+bar --> baz
+.
+<p>foo <!--
+bar --> baz</p>
+.
+````````````````````````````````
+
+```````````````````````````````` example
+foo <?
+?> baz
+.
+<p>foo <?
+?> baz</p>
+.
+````````````````````````````````
+
+```````````````````````````````` example
+foo <![CDATA[
+]]> baz
+.
+<p>foo <![CDATA[
+]]> baz</p>
+.
+````````````````````````````````
+
+## A line indented as a code block is a paragraph continuation; it cannot start an HTML block.
+
+```````````````````````````````` example
+Foo
+    <div>
+x
+.
+<p>Foo
+<div>
+x</p>
+.
+````````````````````````````````
+
+## Likewise, it cannot be a table underline.
+
+```````````````````````````````` example
+a|b
+    --|--
+x|y
+.
+<p>a|b
+--|--
+x|y</p>
+.
+--ftables
+````````````````````````````````
+
+## `MD_FLAG_COLLAPSEWHITESPACE`: a tab is collapsed into a space too.
+
+```````````````````````````````` example
+a→b
+.
+<p>a b</p>
+.
+--fcollapse-whitespace
+````````````````````````````````
+
+## Do not skip the character after the scheme of a permissive URL autolink.
+
+```````````````````````````````` example
+https://*a*
+.
+<p>https://<em>a</em></p>
+.
+--fpermissive-url-autolinks
+````````````````````````````````
+
+## Use the same form of `<br />` for preserved blank lines as elsewhere.
+
+```````````````````````````````` example
+a
+
+
+b
+.
+<p>a</p>
+<br />
+<p>b</p>
+.
+--fpreserve-blank-lines --xhtml
+````````````````````````````````

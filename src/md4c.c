@@ -1169,7 +1169,7 @@ md_is_html_tag(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF 
             } else if(attr_state <= 2 && CH(off) == _T('>')) {
                 /* End. */
                 goto done;
-            } else if(attr_state <= 2 && CH(off) == _T('/') && off+1 < line_end && CH(off+1) == _T('>')) {
+            } else if(attr_state >= 0 && attr_state <= 2 && CH(off) == _T('/') && off+1 < line_end && CH(off+1) == _T('>')) {
                 /* End with digraph '/>' */
                 off++;
                 goto done;
@@ -1270,7 +1270,7 @@ md_is_html_comment(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, 
 
     MD_ASSERT(CH(beg) == _T('<'));
 
-    if(off + 4 >= lines[0].end)
+    if(off + 4 > lines[0].end)
         return false;
     if(CH(off+1) != _T('!')  ||  CH(off+2) != _T('-')  ||  CH(off+3) != _T('-'))
         return false;
@@ -1288,7 +1288,7 @@ md_is_html_processing_instruction(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_l
 {
     OFF off = beg;
 
-    if(off + 2 >= lines[0].end)
+    if(off + 2 > lines[0].end)
         return false;
     if(CH(off+1) != _T('?'))
         return false;
@@ -1303,7 +1303,7 @@ md_is_html_declaration(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF b
 {
     OFF off = beg;
 
-    if(off + 2 >= lines[0].end)
+    if(off + 2 > lines[0].end)
         return false;
     if(CH(off+1) != _T('!'))
         return false;
@@ -1328,7 +1328,7 @@ md_is_html_cdata(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OF
 
     OFF off = beg;
 
-    if(off + open_size >= lines[0].end)
+    if(off + open_size > lines[0].end)
         return false;
     if(memcmp(STR(off), open_str, open_size * sizeof(CHAR)) != 0)
         return false;
@@ -3169,13 +3169,14 @@ md_is_autolink_uri(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end)
     MD_ASSERT(CH(beg) == _T('<'));
 
     /* Check for scheme. */
-    if(off >= max_end  ||  !ISALNUM(off))
+    if(off >= max_end  ||  !ISALPHA(off))
         return false;
     off++;
     while(1) {
         if(off >= max_end)
             return false;
-        if(off - beg > 32)
+        /* The scheme has 2 to 32 characters; beg points to the '<'. */
+        if(off - (beg+1) > 32)
             return false;
         if(CH(off) == _T(':')  &&  off - beg >= 3)
             break;
@@ -3532,7 +3533,8 @@ md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_m
                         ADD_MARK(ch, off-scheme_size, off+1+suffix_size, MD_MARK_POTENTIAL_OPENER);
                         /* Push a dummy as a reserve for a closer. */
                         ADD_MARK('D', line->beg, line->end, 0);
-                        off += 1 + suffix_size;
+                        /* The ':' itself is skipped below. */
+                        off += suffix_size;
                         break;
                     }
                 }
@@ -3668,7 +3670,7 @@ md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_m
                     tmp++;
 
                 if(tmp - off > 1  ||  ch != _T(' '))
-                    ADD_MARK(ch, off, tmp, MD_MARK_RESOLVED);
+                    ADD_MARK(_T(' '), off, tmp, MD_MARK_RESOLVED);
 
                 off = tmp;
                 continue;
@@ -6335,14 +6337,14 @@ md_is_html_block_start_condition(MD_CTX* ctx, OFF beg)
             return 4;
 
         /* Check for type 5: <![CDATA[ */
-        if(off + 8 < ctx->size) {
+        if(off + 8 <= ctx->size) {
             if(md_ascii_eq(STR(off), _T("![CDATA["), 8))
                 return 5;
         }
     }
 
     /* Check for type 6: Many possible starting tags listed above. */
-    if(off + 1 < ctx->size  &&  (ISALPHA(off) || (CH(off) == _T('/') && ISALPHA(off+1)))) {
+    if(off < ctx->size  &&  (ISALPHA(off) || (off + 1 < ctx->size && CH(off) == _T('/') && ISALPHA(off+1)))) {
         int slot;
         const TAG* tags;
 
@@ -6988,7 +6990,8 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
         }
 
         /* Check for start of raw HTML block. */
-        if(off < ctx->size  &&  CH(off) == _T('<')
+        if(line->indent < ctx->code_indent_offset
+            &&  off < ctx->size  &&  CH(off) == _T('<')
             &&  !(ctx->parser.flags & MD_FLAG_NOHTMLBLOCKS))
         {
             ctx->html_block_type = md_is_html_block_start_condition(ctx, off);
@@ -7012,6 +7015,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
 
         /* Check for table underline. */
         if((ctx->parser.flags & MD_FLAG_TABLES)  &&  pivot_line->type == MD_LINE_TEXT
+            &&  line->indent < ctx->code_indent_offset
             &&  off < ctx->size  &&  ISANYOF3(off, _T('|'), _T('-'), _T(':'))
             &&  n_parents == ctx->n_containers)
         {
