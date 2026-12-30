@@ -2169,8 +2169,15 @@ entity_cmp(const void* p_key, const void* p_entity)
 {
     ENTITY_KEY* key = (ENTITY_KEY*) p_key;
     ENTITY* ent = (ENTITY*) p_entity;
+    int cmp = strncmp(key->name, ent->name, key->name_size);
+    size_t ent_size;
 
-    return strncmp(key->name, ent->name, key->name_size);
+    if(cmp != 0)
+        return cmp;
+
+    /* strncmp() may have stopped at a prefix or an embedded NUL. */
+    ent_size = strlen(ent->name);
+    return (key->name_size > ent_size) - (key->name_size < ent_size);
 }
 
 const ENTITY*
