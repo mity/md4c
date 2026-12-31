@@ -3137,6 +3137,8 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
     {
         if(has_space_after_opener)
             opener_end++;
+        else if(opener_end < ctx->size  &&  CH(opener_end) == _T(' '))
+            opener_end++;   /* Only one of the trailing spaces is stripped. */
         else
             opener_end = lines[1].beg;
 
