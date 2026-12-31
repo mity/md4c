@@ -5412,7 +5412,6 @@ struct MD_CONTAINER_tag {
     unsigned contents_indent;
     OFF block_byte_off;
     int li_block_byte_end;     /* Byte after the current MD_BLOCK_LI opener. */
-    unsigned li_has_content    : 1;
     OFF task_mark_off;
 };
 
@@ -6832,8 +6831,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
                 if(n_parents > 0  &&  n_parents == ctx->n_containers  &&
                    ctx->containers[n_parents-1].ch != _T('>')  &&
                    n_brothers + n_children == 0  &&  ctx->current_block == NULL  &&
-                   ctx->n_block_bytes == ctx->containers[n_parents-1].li_block_byte_end  &&
-                   !ctx->containers[n_parents-1].li_has_content)
+                   ctx->n_block_bytes == ctx->containers[n_parents-1].li_block_byte_end)
                 {
                     line->indent += ctx->containers[n_parents-1].contents_indent;
                     n_parents--;
@@ -7134,10 +7132,14 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
 
     *p_end = off;
 
-    /* If we belong to a list after seeing a blank line, the list is loose. */
+    /* A blank line makes a list loose only if it separates actual block
+     * content or list items. Link reference definitions may have been
+     * consumed without leaving any block content. */
     if(prev_line_has_list_loosening_effect  &&  line->type != MD_LINE_BLANK  &&  n_parents + n_brothers > 0) {
         MD_CONTAINER* c = &ctx->containers[n_parents + n_brothers - 1];
-        if(c->ch != _T('>')) {
+        if(c->ch != _T('>') &&
+           (n_brothers > 0 ||
+            ctx->n_block_bytes > c->li_block_byte_end)) {
             MD_BLOCK* block = (MD_BLOCK*) (((char*)ctx->block_bytes) + c->block_byte_off);
             block->flags |= MD_BLOCK_LOOSE_LIST;
         }
@@ -7159,7 +7161,6 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
                     (container.is_task ? CH(container.task_mark_off) : 0),
                     MD_BLOCK_CONTAINER_OPENER));
         ctx->containers[n_parents].li_block_byte_end = ctx->n_block_bytes;
-        ctx->containers[n_parents].li_has_content = false;
         ctx->containers[n_parents].is_task = container.is_task;
         ctx->containers[n_parents].task_mark_off = container.task_mark_off;
     }
@@ -7189,10 +7190,6 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
         MD_CHECK(md_enter_child_containers(ctx, n_children));
     }
 
-    /* Reference definitions can remove their blocks without emptying the item. */
-    if(line->type != MD_LINE_BLANK  &&  line->beg < line->end  &&
-       ctx->n_containers > 0  &&  ctx->containers[ctx->n_containers-1].ch != _T('>'))
-        ctx->containers[ctx->n_containers-1].li_has_content = true;
 
     ctx->last_n_implicit_parents_beg = n_implicit_parents_beg;
     ctx->last_n_implicit_parents_end = n_implicit_parents_end;

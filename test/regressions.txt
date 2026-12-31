@@ -1497,10 +1497,12 @@ Lower-case "<![cdata" does not make a valid HTML block starting condition.
 <p>&lt;![cdata[ text ]]&gt;</p>
 ````````````````````````````````
 
-## Nonempty list item followed by two blank lines
+## List items with consecutive blank lines
 
-Two leading blank lines put the content line at offset four; this must not
-make later indented content leave the item.
+Two blank lines between real content blocks do not end a nonempty list
+item, even after leading blank lines. An empty item, including one whose
+only content was a consumed link reference definition, ends before
+subsequent indented content.
 
 ```````````````````````````````` example
 
@@ -1537,9 +1539,9 @@ make later indented content leave the item.
   b
 .
 <ul>
-<li><p>b</p>
-</li>
+<li></li>
 </ul>
+<p>b</p>
 ````````````````````````````````
 
 ## Nested empty item after two blank lines
@@ -1620,4 +1622,24 @@ http://?q=1
 <p>http://?q=1</p>
 .
 --fpermissive-url-autolinks
+````````````````````````````````
+
+## Reference definition followed by one blank line
+
+```````````````````````````````` example
+- [ref]: /url
+
+  b
+.
+<ul><li>b</li></ul>
+````````````````````````````````
+
+## Reference link in a tight list
+
+```````````````````````````````` example
+- [ref]: /url
+
+  [ref]
+.
+<ul><li><a href="/url">ref</a></li></ul>
 ````````````````````````````````
