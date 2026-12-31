@@ -6194,6 +6194,10 @@ md_is_table_underline(MD_CTX* ctx, OFF beg, OFF* p_end, unsigned* p_col_count)
         return false;
 
     *p_end = off;
+    /* The column count is stored in 16 bits. */
+    if(col_count > 0xffff)
+        return false;
+
     *p_col_count = col_count;
     return true;
 }
