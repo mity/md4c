@@ -246,10 +246,11 @@ struct MD_CTX_tag {
     int unresolved_link_tail;
 
     /* For resolving raw HTML. */
-    OFF html_comment_horizon;
-    OFF html_proc_instr_horizon;
-    OFF html_decl_horizon;
-    OFF html_cdata_horizon;
+    /* Each is the end and the beginning of the range scanned in vain. */
+    OFF html_comment_horizon[2];
+    OFF html_proc_instr_horizon[2];
+    OFF html_decl_horizon[2];
+    OFF html_cdata_horizon[2];
 
     /* For resolving permissive autolinks. */
     OFF permissive_autolink_tail_horizon;
@@ -1264,7 +1265,7 @@ md_scan_for_html_closer(MD_CTX* ctx, const MD_CHAR* str, MD_SIZE len,
     OFF off = beg;
     MD_SIZE line_index = 0;
 
-    if(off < *p_scan_horizon  &&  *p_scan_horizon >= max_end - len) {
+    if(off >= p_scan_horizon[1]  &&  off < p_scan_horizon[0]  &&  p_scan_horizon[0] >= max_end - len) {
         /* We have already scanned the range up to the max_end so we know
          * there is nothing to see. */
         return false;
@@ -1282,8 +1283,10 @@ md_scan_for_html_closer(MD_CTX* ctx, const MD_CHAR* str, MD_SIZE len,
 
         line_index++;
         if(off >= max_end  ||  line_index >= n_lines) {
-            /* Failure. */
-            *p_scan_horizon = off;
+            /* Failure. Remember the range, or extend the one we know. */
+            if(beg < p_scan_horizon[1]  ||  beg > p_scan_horizon[0])
+                p_scan_horizon[1] = beg;
+            p_scan_horizon[0] = off;
             return false;
         }
 
@@ -1308,7 +1311,7 @@ md_is_html_comment(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, 
 
     /* Scan for ordinary comment closer "-->". */
     return md_scan_for_html_closer(ctx, _T("-->"), 3,
-                lines, n_lines, off, max_end, p_end, &ctx->html_comment_horizon);
+                lines, n_lines, off, max_end, p_end, ctx->html_comment_horizon);
 }
 
 static int
@@ -1323,7 +1326,7 @@ md_is_html_processing_instruction(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_l
     off += 2;
 
     return md_scan_for_html_closer(ctx, _T("?>"), 2,
-                lines, n_lines, off, max_end, p_end, &ctx->html_proc_instr_horizon);
+                lines, n_lines, off, max_end, p_end, ctx->html_proc_instr_horizon);
 }
 
 static int
@@ -1345,7 +1348,7 @@ md_is_html_declaration(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF b
         off++;
 
     return md_scan_for_html_closer(ctx, _T(">"), 1,
-                lines, n_lines, off, max_end, p_end, &ctx->html_decl_horizon);
+                lines, n_lines, off, max_end, p_end, ctx->html_decl_horizon);
 }
 
 static int
@@ -1363,7 +1366,7 @@ md_is_html_cdata(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OF
     off += open_size;
 
     return md_scan_for_html_closer(ctx, _T("]]>"), 3,
-                lines, n_lines, off, max_end, p_end, &ctx->html_cdata_horizon);
+                lines, n_lines, off, max_end, p_end, ctx->html_cdata_horizon);
 }
 
 static int
