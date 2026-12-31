@@ -2134,11 +2134,7 @@ md_is_footnote_definition(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
         OFF def_off = lines[n].beg;
 
         if(def_off + 3 < lines[n].end  &&  CH(def_off) == _T('[')  &&  CH(def_off+1) == _T('^')) {
-            OFF tmp = def_off + 2;
-
-            while(tmp < lines[n].end  &&  CH(tmp) != _T(']')  &&
-                  !ISWHITESPACE(tmp)  &&  CH(tmp) != _T('['))
-                tmp++;
+            OFF tmp;
 
             if(md_is_footnote_label(ctx, def_off + 2, &tmp)  &&
                tmp + 1 < lines[n].end  &&  CH(tmp+1) == _T(':'))
@@ -3108,6 +3104,7 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
     /* The caller needs to know end of the opening mark even if we fail. */
     opener->end = opener_end;
 
+    /* All the marks of CODESPAN_MARK_MAXLEN or more share the last slot. */
     mark_len = opener_end - opener_beg;
     cache_index = (mark_len < CODESPAN_MARK_MAXLEN ? mark_len : CODESPAN_MARK_MAXLEN) - 1;
 
@@ -3936,7 +3933,6 @@ md_resolve_bracket_footnote(MD_CTX* ctx, MD_MARK* opener, MD_MARK* closer,
         }
         def->ref_count++;
     }
-    def->ref_count++;
 
     /* Store the public callback details in the dummy mark after the opener. */
     index_mark = opener + 1;
@@ -7310,6 +7306,24 @@ md_process_line(MD_CTX* ctx, const MD_LINE_ANALYSIS** p_pivot_line, MD_LINE_ANAL
             ctx->n_blank_lines++;
         *p_pivot_line = &md_dummy_blank_line;
         return 0;
+    }
+
+    /* The blank lines at the end of an indented code block are not a part of
+     * the code, but they are still blank lines. */
+    if((ctx->parser.flags & MD_FLAG_PRESERVEBLANKLINES)  &&  ctx->current_block != NULL  &&
+       ctx->current_block->type == MD_BLOCK_CODE  &&  pivot_line->type == MD_LINE_INDENTEDCODE  &&
+       line->type != MD_LINE_INDENTEDCODE)
+    {
+        const MD_VERBATIMLINE* code_lines = (const MD_VERBATIMLINE*) (ctx->current_block + 1);
+        MD_SIZE n = ctx->current_block->n_lines;
+        unsigned n_blank = 0;
+
+        while(n > 0  &&  md_is_verbatim_line_blank(ctx, &code_lines[n-1])) {
+            n--;
+            n_blank++;
+        }
+        MD_CHECK(md_end_current_block(ctx));
+        ctx->n_blank_lines += n_blank;
     }
 
     /* The blank lines preceding this block (if any) form a block separation
