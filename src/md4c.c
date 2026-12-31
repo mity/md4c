@@ -7384,6 +7384,9 @@ md_process_footnote_def(MD_CTX* ctx, MD_FOOTNOTE_DEF* def)
     MD_ENTER_BLOCK(MD_BLOCK_FOOTNOTE_DEF, &det);
     MD_CHECK(md_process_normal_block_contents(ctx, def->content_lines,
                                               def->n_content_lines));
+    /* The contents may refer to the footnote itself. */
+    if(def->ref_count > det.ref_count)
+        det.ref_count = def->ref_count;
     MD_LEAVE_BLOCK(MD_BLOCK_FOOTNOTE_DEF, &det);
 
 abort:
