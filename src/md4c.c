@@ -409,6 +409,24 @@ md_ascii_eq(const CHAR* s1, const CHAR* s2, SZ n)
     return memcmp(s1, s2, n * sizeof(CHAR)) == 0;
 }
 
+/* Count characters, not code units. */
+static SZ
+md_count_chars(MD_CTX* ctx, OFF beg, OFF end)
+{
+#if defined MD4C_USE_UTF8
+    SZ n = 0;
+    OFF off;
+    for(off = beg; off < end; off++) {
+        if(((unsigned char) ctx->text[off] & 0xc0) != 0x80)
+            n++;
+    }
+    return n;
+#else
+    MD_UNUSED(ctx);
+    return end - beg;
+#endif
+}
+
 static int
 md_text_with_null_replacement(MD_CTX* ctx, MD_TEXTTYPE type, const CHAR* str, SZ size)
 {
@@ -3810,7 +3828,7 @@ md_resolve_bracket_wikilink(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
             break;
         }
         if(m->ch != _T('D')) {
-            if(m->beg - opener->end > 100)
+            if(md_count_chars(ctx, opener->end, m->beg) > 100)
                 break;
             if(m->ch != _T('D')  &&  (m->flags & MD_MARK_OPENER))
                 delim_index = m->next;
@@ -3820,7 +3838,7 @@ md_resolve_bracket_wikilink(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
 
     dest_beg = opener->end;
     dest_end = (delim != NULL) ? delim->beg : closer->beg;
-    if(dest_end - dest_beg == 0 || dest_end - dest_beg > 100)
+    if(dest_end - dest_beg == 0 || md_count_chars(ctx, dest_beg, dest_end) > 100)
         return false;
 
     /* There may not be any new line in the destination. */
