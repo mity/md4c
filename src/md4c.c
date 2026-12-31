@@ -2139,8 +2139,8 @@ md_is_footnote_definition(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
                   !ISWHITESPACE(tmp)  &&  CH(tmp) != _T('['))
                 tmp++;
 
-            if(tmp > def_off + 2  &&  tmp + 1 < lines[n].end  &&
-               CH(tmp) == _T(']')  &&  CH(tmp+1) == _T(':'))
+            if(md_is_footnote_label(ctx, def_off + 2, &tmp)  &&
+               tmp + 1 < lines[n].end  &&  CH(tmp+1) == _T(':'))
                 break;
         }
 
