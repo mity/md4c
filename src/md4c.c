@@ -4640,6 +4640,15 @@ md_analyze_permissive_autolink(MD_CTX* ctx, int mark_index)
                     off = mark->beg;
                 else
                     break;
+            } else if(CH(off-1) == _T(';')) {
+                /* What only resembles an entity is excluded too. */
+                OFF tmp = off-1;
+                while(tmp > tail_beg  &&  ISALNUM(tmp-1))
+                    tmp--;
+                if(tmp < off-1  &&  tmp > tail_beg  &&  CH(tmp-1) == _T('&'))
+                    off = tmp-1;
+                else
+                    off--;
             } else if(CH(off-1) == _T(')')  &&  n_close_parens > n_open_parens) {
                 n_close_parens--;
                 off--;
