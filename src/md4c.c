@@ -4561,11 +4561,6 @@ md_analyze_permissive_autolink(MD_CTX* ctx, int mark_index)
         }
     }
 
-    /* Abort the scan early if possible
-     * (https://github.com/mity/md4c/issues/464) */
-    if(end < ctx->permissive_autolink_tail_horizon)
-        return;
-
     if(opener->ch != '@' && end < line_end && ISANYOF(end, _T("/?#"))) {
         OFF tail_beg = end;
         OFF off = end;
@@ -4577,6 +4572,12 @@ md_analyze_permissive_autolink(MD_CTX* ctx, int mark_index)
         int n_open_braces = 0;
         int n_close_braces = 0;
         MD_MARK* cursor;
+
+        /* Abort the scan early if possible: The tail would end where a tail
+         * scanned before has ended and failed.
+         * (https://github.com/mity/md4c/issues/464) */
+        if(end < ctx->permissive_autolink_tail_horizon)
+            return;
 
         /* Scan a continuous URL tail, stopping at whitespace or '<'.
          * Keep the mark check so URLs cannot cross resolved Markdown syntax. */
