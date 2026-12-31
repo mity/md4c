@@ -4454,14 +4454,28 @@ md_analyze_permissive_autolink_segment(MD_CTX* ctx, OFF off, OFF end, OFF* p_end
             seen_word_delim = false;
             seen_component_delim = false;
         } else {
-            if(seen_word_delim)
+            /* (When scanning backwards, off has been already moved, so step
+             * back for the rollback below to work.) */
+            if(seen_word_delim) {
+                if(scan_backwards)
+                    off++;
                 break;
+            }
 
             if(ISANYOF(off, word_delims)) {
+                /* A component may not start with the delimiter. */
+                if(seen_component_delim) {
+                    if(scan_backwards)
+                        off++;
+                    break;
+                }
                 seen_word_delim = true;
             } else if(component_delim != _T('\0')  &&  CH(off) == component_delim) {
-                if(seen_component_delim)
+                if(seen_component_delim) {
+                    if(scan_backwards)
+                        off++;
                     break;
+                }
                 seen_component_delim = true;
                 component_beg = off;
                 n_components++;
