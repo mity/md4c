@@ -2226,6 +2226,7 @@ md_is_link_label(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
                 }
                 contents_end = off + 2;
                 off += 2;
+                len++;  /* The escape is two characters. */
             } else if(CH(off) == _T('[')) {
                 return false;
             } else if(CH(off) == _T(']')) {
