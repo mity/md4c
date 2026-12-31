@@ -193,6 +193,7 @@ struct MD_CTX_tag {
     MD_LABEL_HASH_TABLE footnote_hashtable;
     unsigned next_footnote_index;   /* 1-based counter for sequential numbering */
     MD_FOOTNOTE_DEF** footnote_order;
+    int table_boundary_analysis;
 
     /* Stack of inline/span markers.
      * This is only used for parsing a single block contents but by storing it
@@ -3925,10 +3926,15 @@ md_resolve_bracket_footnote(MD_CTX* ctx, MD_MARK* opener, MD_MARK* closer,
     opener->end = label_beg;
 
     /* Assign index on first reference. */
-    if(def->index == 0) {
-        def->index = ++ctx->next_footnote_index;
-        if(ctx->footnote_order != NULL)
-            ctx->footnote_order[def->index - 1] = def;
+    /* (But not when we only look for the table cell boundaries; the cells
+     * are analyzed once more.) */
+    if(!ctx->table_boundary_analysis) {
+        if(def->index == 0) {
+            def->index = ++ctx->next_footnote_index;
+            if(ctx->footnote_order != NULL)
+                ctx->footnote_order[def->index - 1] = def;
+        }
+        def->ref_count++;
     }
     def->ref_count++;
 
@@ -4789,7 +4795,10 @@ md_analyze_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table
 
     /* (1) Bracket spans: links, wiki links, footnotes. */
     md_analyze_marks(ctx, lines, n_lines, 0, ctx->n_marks, _T("[]!"), NULL);
-    MD_CHECK(md_resolve_brackets(ctx, lines, n_lines));
+    ctx->table_boundary_analysis = table_mode;
+    ret = md_resolve_brackets(ctx, lines, n_lines);
+    ctx->table_boundary_analysis = false;
+    MD_CHECK(ret);
     BRACKET_OPENERS.top = -1;
     ctx->unresolved_link_head = -1;
     ctx->unresolved_link_tail = -1;
