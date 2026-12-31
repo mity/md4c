@@ -2592,6 +2592,10 @@ md_is_link_reference(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
     beg += (CH(beg) == _T('!') ? 2 : 1);
     end--;
 
+    /* Link label may have at most 999 characters. */
+    if(md_count_chars(ctx, beg, end) > 999)
+        return false;
+
     /* Find lines corresponding to the beg and end positions. */
     beg_line = md_lookup_line(beg, lines, n_lines, NULL);
     is_multiline = (end > beg_line->end);
