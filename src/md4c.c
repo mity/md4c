@@ -5939,9 +5939,16 @@ md_consume_link_reference_definitions(MD_CTX* ctx)
            lines[n].beg + 1 < ctx->size  &&
            CH(lines[n].beg) == _T('[')  &&  CH(lines[n].beg + 1) == _T('^'))
         {
-            n_consumed = md_is_footnote_definition(ctx, lines + n, n_lines - n);
-            if(n_consumed < 0)
-                return -1;
+            /* The underline of a Setext header is not a part of the footnote. */
+            MD_SIZE n_avail = n_lines - n;
+            if(ctx->current_block->flags & MD_BLOCK_SETEXT_HEADER)
+                n_avail--;
+
+            if(n_avail > 0) {
+                n_consumed = md_is_footnote_definition(ctx, lines + n, n_avail);
+                if(n_consumed < 0)
+                    return -1;
+            }
         }
 
         if(n_consumed == 0) {
