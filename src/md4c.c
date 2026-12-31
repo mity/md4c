@@ -2318,7 +2318,8 @@ md_is_link_destination_B(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end,
             continue;
         }
 
-        if(ISCNTRLORWHITESPACE(off))
+        /* Null character is replaced with U+FFFD, which is no control. */
+        if(CH(off) != _T('\0')  &&  ISCNTRLORWHITESPACE(off))
             break;
 
         /* Link destination may include balanced pairs of unescaped '(' ')'.
