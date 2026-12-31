@@ -193,6 +193,7 @@ struct MD_CTX_tag {
     MD_LABEL_HASH_TABLE footnote_hashtable;
     unsigned next_footnote_index;   /* 1-based counter for sequential numbering */
     MD_FOOTNOTE_DEF** footnote_order;
+    int table_boundary_analysis;
 
     /* Stack of inline/span markers.
      * This is only used for parsing a single block contents but by storing it
@@ -246,10 +247,11 @@ struct MD_CTX_tag {
     int unresolved_link_tail;
 
     /* For resolving raw HTML. */
-    OFF html_comment_horizon;
-    OFF html_proc_instr_horizon;
-    OFF html_decl_horizon;
-    OFF html_cdata_horizon;
+    /* Each is the end and the beginning of the range scanned in vain. */
+    OFF html_comment_horizon[2];
+    OFF html_proc_instr_horizon[2];
+    OFF html_decl_horizon[2];
+    OFF html_cdata_horizon[2];
 
     /* For resolving permissive autolinks. */
     OFF permissive_autolink_tail_horizon;
@@ -407,6 +409,24 @@ static inline int
 md_ascii_eq(const CHAR* s1, const CHAR* s2, SZ n)
 {
     return memcmp(s1, s2, n * sizeof(CHAR)) == 0;
+}
+
+/* Count characters, not code units. */
+static SZ
+md_count_chars(MD_CTX* ctx, OFF beg, OFF end)
+{
+#if defined MD4C_USE_UTF8
+    SZ n = 0;
+    OFF off;
+    for(off = beg; off < end; off++) {
+        if(((unsigned char) ctx->text[off] & 0xc0) != 0x80)
+            n++;
+    }
+    return n;
+#else
+    MD_UNUSED(ctx);
+    return end - beg;
+#endif
 }
 
 static int
@@ -1048,6 +1068,16 @@ md_merge_lines(MD_CTX* ctx, OFF beg, OFF end, const MD_LINE* lines, MD_SIZE n_li
             off++;
         }
 
+        /* A new line is kept only in link titles, and so is the whitespace
+         * before it. */
+        if(line_break_replacement_char == _T('\n')) {
+            while(off < end  &&  ISBLANK(off)) {
+                *ptr = CH(off);
+                ptr++;
+                off++;
+            }
+        }
+
         if(off >= end) {
             *p_size = (MD_SIZE)(ptr - buffer);
             return;
@@ -1236,7 +1266,7 @@ md_scan_for_html_closer(MD_CTX* ctx, const MD_CHAR* str, MD_SIZE len,
     OFF off = beg;
     MD_SIZE line_index = 0;
 
-    if(off < *p_scan_horizon  &&  *p_scan_horizon >= max_end - len) {
+    if(off >= p_scan_horizon[1]  &&  off < p_scan_horizon[0]  &&  p_scan_horizon[0] >= max_end - len) {
         /* We have already scanned the range up to the max_end so we know
          * there is nothing to see. */
         return false;
@@ -1254,8 +1284,10 @@ md_scan_for_html_closer(MD_CTX* ctx, const MD_CHAR* str, MD_SIZE len,
 
         line_index++;
         if(off >= max_end  ||  line_index >= n_lines) {
-            /* Failure. */
-            *p_scan_horizon = off;
+            /* Failure. Remember the range, or extend the one we know. */
+            if(beg < p_scan_horizon[1]  ||  beg > p_scan_horizon[0])
+                p_scan_horizon[1] = beg;
+            p_scan_horizon[0] = off;
             return false;
         }
 
@@ -1280,7 +1312,7 @@ md_is_html_comment(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, 
 
     /* Scan for ordinary comment closer "-->". */
     return md_scan_for_html_closer(ctx, _T("-->"), 3,
-                lines, n_lines, off, max_end, p_end, &ctx->html_comment_horizon);
+                lines, n_lines, off, max_end, p_end, ctx->html_comment_horizon);
 }
 
 static int
@@ -1295,7 +1327,7 @@ md_is_html_processing_instruction(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_l
     off += 2;
 
     return md_scan_for_html_closer(ctx, _T("?>"), 2,
-                lines, n_lines, off, max_end, p_end, &ctx->html_proc_instr_horizon);
+                lines, n_lines, off, max_end, p_end, ctx->html_proc_instr_horizon);
 }
 
 static int
@@ -1317,7 +1349,7 @@ md_is_html_declaration(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF b
         off++;
 
     return md_scan_for_html_closer(ctx, _T(">"), 1,
-                lines, n_lines, off, max_end, p_end, &ctx->html_decl_horizon);
+                lines, n_lines, off, max_end, p_end, ctx->html_decl_horizon);
 }
 
 static int
@@ -1335,7 +1367,7 @@ md_is_html_cdata(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OF
     off += open_size;
 
     return md_scan_for_html_closer(ctx, _T("]]>"), 3,
-                lines, n_lines, off, max_end, p_end, &ctx->html_cdata_horizon);
+                lines, n_lines, off, max_end, p_end, ctx->html_cdata_horizon);
 }
 
 static int
@@ -2037,7 +2069,7 @@ md_is_footnote_label(MD_CTX* ctx, OFF beg, OFF* p_end)
 
     /* No whitespace, no nested square brackets and length below 75 characters.
      * See https://github.com/mity/md4c/issues/380 */
-    while(end < ctx->size  &&  end - beg <= 75  &&
+    while(end < ctx->size  &&  end - beg < 75  &&
             !ISWHITESPACE(end)  &&  !ISANYOF2(end, _T('['), _T(']')))
         end++;
 
@@ -2102,14 +2134,10 @@ md_is_footnote_definition(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
         OFF def_off = lines[n].beg;
 
         if(def_off + 3 < lines[n].end  &&  CH(def_off) == _T('[')  &&  CH(def_off+1) == _T('^')) {
-            OFF tmp = def_off + 2;
+            OFF tmp;
 
-            while(tmp < lines[n].end  &&  CH(tmp) != _T(']')  &&
-                  !ISWHITESPACE(tmp)  &&  CH(tmp) != _T('['))
-                tmp++;
-
-            if(tmp > def_off + 2  &&  tmp + 1 < lines[n].end  &&
-               CH(tmp) == _T(']')  &&  CH(tmp+1) == _T(':'))
+            if(md_is_footnote_label(ctx, def_off + 2, &tmp)  &&
+               tmp + 1 < lines[n].end  &&  CH(tmp+1) == _T(':'))
                 break;
         }
 
@@ -2226,6 +2254,7 @@ md_is_link_label(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
                 }
                 contents_end = off + 2;
                 off += 2;
+                len++;  /* The escape is two characters. */
             } else if(CH(off) == _T('[')) {
                 return false;
             } else if(CH(off) == _T(']')) {
@@ -2318,7 +2347,8 @@ md_is_link_destination_B(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end,
             continue;
         }
 
-        if(ISCNTRLORWHITESPACE(off))
+        /* Null character is replaced with U+FFFD, which is no control. */
+        if(CH(off) != _T('\0')  &&  ISCNTRLORWHITESPACE(off))
             break;
 
         /* Link destination may include balanced pairs of unescaped '(' ')'.
@@ -2558,6 +2588,10 @@ md_is_link_reference(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
 
     beg += (CH(beg) == _T('!') ? 2 : 1);
     end--;
+
+    /* Link label may have at most 999 characters. */
+    if(md_count_chars(ctx, beg, end) > 999)
+        return false;
 
     /* Find lines corresponding to the beg and end positions. */
     beg_line = md_lookup_line(beg, lines, n_lines, NULL);
@@ -3051,6 +3085,7 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
     OFF closer_beg;
     OFF closer_end;
     SZ mark_len;
+    SZ cache_index;
     OFF line_end;
     int has_space_after_opener = false;
     int has_eol_after_opener = false;
@@ -3069,14 +3104,14 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
     /* The caller needs to know end of the opening mark even if we fail. */
     opener->end = opener_end;
 
+    /* All the marks of CODESPAN_MARK_MAXLEN or more share the last slot. */
     mark_len = opener_end - opener_beg;
-    if(mark_len > CODESPAN_MARK_MAXLEN)
-        return false;
+    cache_index = (mark_len < CODESPAN_MARK_MAXLEN ? mark_len : CODESPAN_MARK_MAXLEN) - 1;
 
     /* Check whether we already know there is no closer of this length.
      * If so, re-scan does no sense. This fixes issue #59. */
-    if(last_potential_closers[mark_len-1] >= lines[n_lines-1].end  ||
-       (*p_reached_paragraph_end  &&  last_potential_closers[mark_len-1] < opener_end))
+    if(last_potential_closers[cache_index] >= lines[n_lines-1].end  ||
+       (*p_reached_paragraph_end  &&  last_potential_closers[cache_index] < opener_end))
         return false;
 
     closer_beg = opener_end;
@@ -3106,9 +3141,12 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
             /* But if we eventually fail, remember it as a potential closer
              * of its own length for future attempts. This mitigates needs for
              * rescans. */
-            if(closer_end - closer_beg < CODESPAN_MARK_MAXLEN) {
-                if(closer_beg > last_potential_closers[closer_end - closer_beg - 1])
-                    last_potential_closers[closer_end - closer_beg - 1] = closer_beg;
+            {
+                SZ len = closer_end - closer_beg;
+                if(len > CODESPAN_MARK_MAXLEN)
+                    len = CODESPAN_MARK_MAXLEN;
+                if(closer_beg > last_potential_closers[len - 1])
+                    last_potential_closers[len - 1] = closer_beg;
             }
         }
 
@@ -3136,6 +3174,8 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
     {
         if(has_space_after_opener)
             opener_end++;
+        else if(opener_end < ctx->size  &&  CH(opener_end) == _T(' '))
+            opener_end++;   /* Only one of the trailing spaces is stripped. */
         else
             opener_end = lines[1].beg;
 
@@ -3186,7 +3226,7 @@ md_is_autolink_uri(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end)
 
     /* Check the path after the scheme. */
     while(off < max_end  &&  CH(off) != _T('>')) {
-        if(ISCNTRLORWHITESPACE(off)  ||  CH(off) == _T('<'))
+        if((CH(off) != _T('\0')  &&  ISCNTRLORWHITESPACE(off))  ||  CH(off) == _T('<'))
             return false;
         off++;
     }
@@ -3803,7 +3843,7 @@ md_resolve_bracket_wikilink(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
             break;
         }
         if(m->ch != _T('D')) {
-            if(m->beg - opener->end > 100)
+            if(md_count_chars(ctx, opener->end, m->beg) > 100)
                 break;
             if(m->ch != _T('D')  &&  (m->flags & MD_MARK_OPENER))
                 delim_index = m->next;
@@ -3813,7 +3853,7 @@ md_resolve_bracket_wikilink(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
 
     dest_beg = opener->end;
     dest_end = (delim != NULL) ? delim->beg : closer->beg;
-    if(dest_end - dest_beg == 0 || dest_end - dest_beg > 100)
+    if(dest_end - dest_beg == 0 || md_count_chars(ctx, dest_beg, dest_end) > 100)
         return false;
 
     /* There may not be any new line in the destination. */
@@ -3883,12 +3923,16 @@ md_resolve_bracket_footnote(MD_CTX* ctx, MD_MARK* opener, MD_MARK* closer,
     opener->end = label_beg;
 
     /* Assign index on first reference. */
-    if(def->index == 0) {
-        def->index = ++ctx->next_footnote_index;
-        if(ctx->footnote_order != NULL)
-            ctx->footnote_order[def->index - 1] = def;
+    /* (But not when we only look for the table cell boundaries; the cells
+     * are analyzed once more.) */
+    if(!ctx->table_boundary_analysis) {
+        if(def->index == 0) {
+            def->index = ++ctx->next_footnote_index;
+            if(ctx->footnote_order != NULL)
+                ctx->footnote_order[def->index - 1] = def;
+        }
+        def->ref_count++;
     }
-    def->ref_count++;
 
     /* Store the public callback details in the dummy mark after the opener. */
     index_mark = opener + 1;
@@ -4419,14 +4463,28 @@ md_analyze_permissive_autolink_segment(MD_CTX* ctx, OFF off, OFF end, OFF* p_end
             seen_word_delim = false;
             seen_component_delim = false;
         } else {
-            if(seen_word_delim)
+            /* (When scanning backwards, off has been already moved, so step
+             * back for the rollback below to work.) */
+            if(seen_word_delim) {
+                if(scan_backwards)
+                    off++;
                 break;
+            }
 
             if(ISANYOF(off, word_delims)) {
+                /* A component may not start with the delimiter. */
+                if(seen_component_delim) {
+                    if(scan_backwards)
+                        off++;
+                    break;
+                }
                 seen_word_delim = true;
             } else if(component_delim != _T('\0')  &&  CH(off) == component_delim) {
-                if(seen_component_delim)
+                if(seen_component_delim) {
+                    if(scan_backwards)
+                        off++;
                     break;
+                }
                 seen_component_delim = true;
                 component_beg = off;
                 n_components++;
@@ -4512,11 +4570,6 @@ md_analyze_permissive_autolink(MD_CTX* ctx, int mark_index)
         }
     }
 
-    /* Abort the scan early if possible
-     * (https://github.com/mity/md4c/issues/464) */
-    if(end < ctx->permissive_autolink_tail_horizon)
-        return;
-
     if(opener->ch != '@' && end < line_end && ISANYOF(end, _T("/?#"))) {
         OFF tail_beg = end;
         OFF off = end;
@@ -4528,6 +4581,12 @@ md_analyze_permissive_autolink(MD_CTX* ctx, int mark_index)
         int n_open_braces = 0;
         int n_close_braces = 0;
         MD_MARK* cursor;
+
+        /* Abort the scan early if possible: The tail would end where a tail
+         * scanned before has ended and failed.
+         * (https://github.com/mity/md4c/issues/464) */
+        if(end < ctx->permissive_autolink_tail_horizon)
+            return;
 
         /* Scan a continuous URL tail, stopping at whitespace or '<'.
          * Keep the mark check so URLs cannot cross resolved Markdown syntax. */
@@ -4590,6 +4649,15 @@ md_analyze_permissive_autolink(MD_CTX* ctx, int mark_index)
                     off = mark->beg;
                 else
                     break;
+            } else if(CH(off-1) == _T(';')) {
+                /* What only resembles an entity is excluded too. */
+                OFF tmp = off-1;
+                while(tmp > tail_beg  &&  ISALNUM(tmp-1))
+                    tmp--;
+                if(tmp < off-1  &&  tmp > tail_beg  &&  CH(tmp-1) == _T('&'))
+                    off = tmp-1;
+                else
+                    off--;
             } else if(CH(off-1) == _T(')')  &&  n_close_parens > n_open_parens) {
                 n_close_parens--;
                 off--;
@@ -4723,7 +4791,10 @@ md_analyze_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table
 
     /* (1) Bracket spans: links, wiki links, footnotes. */
     md_analyze_marks(ctx, lines, n_lines, 0, ctx->n_marks, _T("[]!"), NULL);
-    MD_CHECK(md_resolve_brackets(ctx, lines, n_lines));
+    ctx->table_boundary_analysis = table_mode;
+    ret = md_resolve_brackets(ctx, lines, n_lines);
+    ctx->table_boundary_analysis = false;
+    MD_CHECK(ret);
     BRACKET_OPENERS.top = -1;
     ctx->unresolved_link_head = -1;
     ctx->unresolved_link_tail = -1;
@@ -4892,7 +4963,12 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
         /* Process the text up to the next mark or end-of-line. */
         tmp = (line->end < mark->beg ? line->end : mark->beg);
         if(tmp > off) {
-            MD_TEXT(text_type, STR(off), tmp - off);
+            /* Inside code spans, math and raw HTML there are no marks for
+             * the null characters. */
+            if(text_type != MD_TEXT_NORMAL)
+                MD_TEXT_INSECURE(text_type, STR(off), tmp - off);
+            else
+                MD_TEXT(text_type, STR(off), tmp - off);
             off = tmp;
         }
 
@@ -5872,9 +5948,16 @@ md_consume_link_reference_definitions(MD_CTX* ctx)
            lines[n].beg + 1 < ctx->size  &&
            CH(lines[n].beg) == _T('[')  &&  CH(lines[n].beg + 1) == _T('^'))
         {
-            n_consumed = md_is_footnote_definition(ctx, lines + n, n_lines - n);
-            if(n_consumed < 0)
-                return -1;
+            /* The underline of a Setext header is not a part of the footnote. */
+            MD_SIZE n_avail = n_lines - n;
+            if(ctx->current_block->flags & MD_BLOCK_SETEXT_HEADER)
+                n_avail--;
+
+            if(n_avail > 0) {
+                n_consumed = md_is_footnote_definition(ctx, lines + n, n_avail);
+                if(n_consumed < 0)
+                    return -1;
+            }
         }
 
         if(n_consumed == 0) {
@@ -6186,6 +6269,10 @@ md_is_table_underline(MD_CTX* ctx, OFF beg, OFF* p_end, unsigned* p_col_count)
         return false;
 
     *p_end = off;
+    /* The column count is stored in 16 bits. */
+    if(col_count > 0xffff)
+        return false;
+
     *p_col_count = col_count;
     return true;
 }
@@ -6818,6 +6905,8 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
                 ctx->last_line_has_list_loosening_effect = false;
             } else {
                 line->type = MD_LINE_BLANK;
+                /* A line with a container mark is not an empty line. */
+                line->data = (n_brothers + n_children > 0);
                 ctx->consecutive_blank_lines++;
                 ctx->last_line_has_list_loosening_effect = (n_parents > 0  &&
                         n_brothers + n_children == 0  &&
@@ -7116,7 +7205,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
             tmp--;
         while(tmp > line->beg && CH(tmp-1) == _T('#'))
             tmp--;
-        if(tmp == line->beg || ISBLANK(tmp-1) || (ctx->parser.flags & MD_FLAG_PERMISSIVEATXHEADERS))
+        if(tmp == line->beg || ISBLANK(tmp-1))
             line->end = tmp;
     }
 
@@ -7213,10 +7302,28 @@ md_process_line(MD_CTX* ctx, const MD_LINE_ANALYSIS** p_pivot_line, MD_LINE_ANAL
         /* Count only genuinely empty lines: some non-blank lines (e.g. a closing
          * code fence) are internally retyped as MD_LINE_BLANK but still hold
          * their text (beg < end), and must not be counted. */
-        if((ctx->parser.flags & MD_FLAG_PRESERVEBLANKLINES)  &&  line->beg >= line->end)
+        if((ctx->parser.flags & MD_FLAG_PRESERVEBLANKLINES)  &&  line->beg >= line->end  &&  line->data == 0)
             ctx->n_blank_lines++;
         *p_pivot_line = &md_dummy_blank_line;
         return 0;
+    }
+
+    /* The blank lines at the end of an indented code block are not a part of
+     * the code, but they are still blank lines. */
+    if((ctx->parser.flags & MD_FLAG_PRESERVEBLANKLINES)  &&  ctx->current_block != NULL  &&
+       ctx->current_block->type == MD_BLOCK_CODE  &&  pivot_line->type == MD_LINE_INDENTEDCODE  &&
+       line->type != MD_LINE_INDENTEDCODE)
+    {
+        const MD_VERBATIMLINE* code_lines = (const MD_VERBATIMLINE*) (ctx->current_block + 1);
+        MD_SIZE n = ctx->current_block->n_lines;
+        unsigned n_blank = 0;
+
+        while(n > 0  &&  md_is_verbatim_line_blank(ctx, &code_lines[n-1])) {
+            n--;
+            n_blank++;
+        }
+        MD_CHECK(md_end_current_block(ctx));
+        ctx->n_blank_lines += n_blank;
     }
 
     /* The blank lines preceding this block (if any) form a block separation
@@ -7302,6 +7409,9 @@ md_process_footnote_def(MD_CTX* ctx, MD_FOOTNOTE_DEF* def)
     MD_ENTER_BLOCK(MD_BLOCK_FOOTNOTE_DEF, &det);
     MD_CHECK(md_process_normal_block_contents(ctx, def->content_lines,
                                               def->n_content_lines));
+    /* The contents may refer to the footnote itself. */
+    if(def->ref_count > det.ref_count)
+        det.ref_count = def->ref_count;
     MD_LEAVE_BLOCK(MD_BLOCK_FOOTNOTE_DEF, &det);
 
 abort:
