@@ -3187,7 +3187,7 @@ md_is_autolink_uri(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end)
 
     /* Check the path after the scheme. */
     while(off < max_end  &&  CH(off) != _T('>')) {
-        if(ISCNTRLORWHITESPACE(off)  ||  CH(off) == _T('<'))
+        if((CH(off) != _T('\0')  &&  ISCNTRLORWHITESPACE(off))  ||  CH(off) == _T('<'))
             return false;
         off++;
     }
