@@ -3052,6 +3052,7 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
     OFF closer_beg;
     OFF closer_end;
     SZ mark_len;
+    SZ cache_index;
     OFF line_end;
     int has_space_after_opener = false;
     int has_eol_after_opener = false;
@@ -3071,13 +3072,12 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
     opener->end = opener_end;
 
     mark_len = opener_end - opener_beg;
-    if(mark_len > CODESPAN_MARK_MAXLEN)
-        return false;
+    cache_index = (mark_len < CODESPAN_MARK_MAXLEN ? mark_len : CODESPAN_MARK_MAXLEN) - 1;
 
     /* Check whether we already know there is no closer of this length.
      * If so, re-scan does no sense. This fixes issue #59. */
-    if(last_potential_closers[mark_len-1] >= lines[n_lines-1].end  ||
-       (*p_reached_paragraph_end  &&  last_potential_closers[mark_len-1] < opener_end))
+    if(last_potential_closers[cache_index] >= lines[n_lines-1].end  ||
+       (*p_reached_paragraph_end  &&  last_potential_closers[cache_index] < opener_end))
         return false;
 
     closer_beg = opener_end;
@@ -3107,9 +3107,12 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
             /* But if we eventually fail, remember it as a potential closer
              * of its own length for future attempts. This mitigates needs for
              * rescans. */
-            if(closer_end - closer_beg < CODESPAN_MARK_MAXLEN) {
-                if(closer_beg > last_potential_closers[closer_end - closer_beg - 1])
-                    last_potential_closers[closer_end - closer_beg - 1] = closer_beg;
+            {
+                SZ len = closer_end - closer_beg;
+                if(len > CODESPAN_MARK_MAXLEN)
+                    len = CODESPAN_MARK_MAXLEN;
+                if(closer_beg > last_potential_closers[len - 1])
+                    last_potential_closers[len - 1] = closer_beg;
             }
         }
 
