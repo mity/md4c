@@ -1066,6 +1066,16 @@ md_merge_lines(MD_CTX* ctx, OFF beg, OFF end, const MD_LINE* lines, MD_SIZE n_li
             off++;
         }
 
+        /* A new line is kept only in link titles, and so is the whitespace
+         * before it. */
+        if(line_break_replacement_char == _T('\n')) {
+            while(off < end  &&  ISBLANK(off)) {
+                *ptr = CH(off);
+                ptr++;
+                off++;
+            }
+        }
+
         if(off >= end) {
             *p_size = (MD_SIZE)(ptr - buffer);
             return;
