@@ -2068,7 +2068,7 @@ md_is_footnote_label(MD_CTX* ctx, OFF beg, OFF* p_end)
 
     /* No whitespace, no nested square brackets and length below 75 characters.
      * See https://github.com/mity/md4c/issues/380 */
-    while(end < ctx->size  &&  end - beg <= 75  &&
+    while(end < ctx->size  &&  end - beg < 75  &&
             !ISWHITESPACE(end)  &&  !ISANYOF2(end, _T('['), _T(']')))
         end++;
 
