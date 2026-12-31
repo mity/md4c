@@ -4892,7 +4892,12 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
         /* Process the text up to the next mark or end-of-line. */
         tmp = (line->end < mark->beg ? line->end : mark->beg);
         if(tmp > off) {
-            MD_TEXT(text_type, STR(off), tmp - off);
+            /* Inside code spans, math and raw HTML there are no marks for
+             * the null characters. */
+            if(text_type != MD_TEXT_NORMAL)
+                MD_TEXT_INSECURE(text_type, STR(off), tmp - off);
+            else
+                MD_TEXT(text_type, STR(off), tmp - off);
             off = tmp;
         }
 
