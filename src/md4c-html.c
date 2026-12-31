@@ -297,6 +297,40 @@ render_open_li_block(MD_HTML* r, const MD_BLOCK_LI_DETAIL* det)
     }
 }
 
+typedef struct MD_HTML_PREFIX_tag MD_HTML_PREFIX;
+struct MD_HTML_PREFIX_tag {
+    char buf[16];
+    MD_SIZE n;
+};
+
+static void
+capture_prefix(const MD_CHAR* text, MD_SIZE size, void* userdata)
+{
+    MD_HTML_PREFIX* p = (MD_HTML_PREFIX*) userdata;
+    while(size > 0  &&  p->n < sizeof(p->buf)) {
+        p->buf[p->n++] = *text++;
+        size--;
+    }
+}
+
+/* Check the prefix of the attribute as it is rendered, i.e. with entities
+ * and escapes resolved. */
+static int
+attribute_has_prefix(MD_HTML* r, const MD_ATTRIBUTE* attr, const char* prefix, MD_SIZE prefix_size)
+{
+    MD_HTML_PREFIX p = { { 0 }, 0 };
+    void (*process_output)(const MD_CHAR*, MD_SIZE, void*) = r->process_output;
+    void* userdata = r->userdata;
+
+    r->process_output = capture_prefix;
+    r->userdata = &p;
+    render_attribute(r, attr, render_html_escaped);
+    r->process_output = process_output;
+    r->userdata = userdata;
+
+    return (p.n >= prefix_size  &&  memcmp(p.buf, prefix, prefix_size) == 0);
+}
+
 static void
 render_open_code_block(MD_HTML* r, const MD_BLOCK_CODE_DETAIL* det)
 {
@@ -305,7 +339,7 @@ render_open_code_block(MD_HTML* r, const MD_BLOCK_CODE_DETAIL* det)
     /* If known, output the HTML 5 attribute class="language-LANGNAME". */
     if(det->lang.text != NULL) {
         RENDER_VERBATIM(r, " class=\"");
-        if(det->lang.size < 9  ||  strncmp(det->lang.text, "language-", 9) != 0) {
+        if(!attribute_has_prefix(r, &det->lang, "language-", 9)) {
             RENDER_VERBATIM(r, "language-");
         }
         render_attribute(r, &det->lang, render_html_escaped);
