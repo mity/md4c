@@ -7134,10 +7134,14 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
 
     *p_end = off;
 
-    /* If we belong to a list after seeing a blank line, the list is loose. */
+    /* A blank line makes a list loose only if it separates actual block
+     * content or list items. Link reference definitions may have been
+     * consumed without leaving any block content. */
     if(prev_line_has_list_loosening_effect  &&  line->type != MD_LINE_BLANK  &&  n_parents + n_brothers > 0) {
         MD_CONTAINER* c = &ctx->containers[n_parents + n_brothers - 1];
-        if(c->ch != _T('>')) {
+        if(c->ch != _T('>') &&
+           (n_brothers > 0 ||
+            ctx->n_block_bytes > c->li_block_byte_end)) {
             MD_BLOCK* block = (MD_BLOCK*) (((char*)ctx->block_bytes) + c->block_byte_off);
             block->flags |= MD_BLOCK_LOOSE_LIST;
         }
@@ -7188,6 +7192,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
         /* Enter all the child container blocks. */
         MD_CHECK(md_enter_child_containers(ctx, n_children));
     }
+
 
     /* Reference definitions can remove their blocks without emptying the item. */
     if(line->type != MD_LINE_BLANK  &&  line->beg < line->end  &&

@@ -27,6 +27,12 @@ class ProgramTests(unittest.TestCase):
         else:
             os.symlink(program, self.program)
 
+    def test_reference_only_item_with_spaced_blank_line(self):
+        markdown = '- [ref]: /url\n\n \n  b\n'
+        result = Prog(self.program).to_html(markdown)
+        result[1] = result[1].replace('\r\n', '\n')
+        self.assertEqual(result, [0, '<ul>\n<li>b</li>\n</ul>\n', b''])
+
     def test_executable_path_with_spaces(self):
         command = self.program[:-4] if os.name == 'nt' else self.program
         result = Prog(command, '--fstrikethrough').to_html('~~hello~~\n')
