@@ -1499,10 +1499,9 @@ Lower-case "<![cdata" does not make a valid HTML block starting condition.
 
 ## List items with consecutive blank lines
 
-Two blank lines between real content blocks do not end a nonempty list
-item, even after leading blank lines. An empty item, including one whose
-only content was a consumed link reference definition, ends before
-subsequent indented content.
+Two blank lines do not end a list item that previously had content,
+even if its only content was a consumed link reference definition.
+An item that never had content ends before later indented text.
 
 ```````````````````````````````` example
 
@@ -1539,9 +1538,8 @@ subsequent indented content.
   b
 .
 <ul>
-<li></li>
+<li>b</li>
 </ul>
-<p>b</p>
 ````````````````````````````````
 
 ## Nested empty item after two blank lines
