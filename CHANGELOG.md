@@ -26,6 +26,10 @@ Changes:
 
 Fixes:
 
+  * [#436](https://github.com/mity/md4c/issues/436):
+    Fix strikethrough delimiter flanking so it checks what follows an opener
+    and what precedes a closer, like emphasis.
+
   * [#247](https://github.com/mity/md4c/issues/247),
     [#300](https://github.com/mity/md4c/issues/300):
     Preserve tabs inside a verbatim blocks (code, raw HTML).
